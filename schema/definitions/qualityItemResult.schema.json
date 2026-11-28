@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.6.1/schema/definitions/qualityItemResult.schema.json",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.7.0/schema/definitions/qualityItemResult.schema.json",
   "title": "Quality Item Result",
   "description": "One element's result in a quality namespace (metadataQuality, annotationQuality): one row per element of the producer's inventory, at dataset or record level (the namespace's level). The schema states the rules about one row: value is set exactly when state is measured; counts is carried only when state is measured; a withheld row carries no value, with, of or counts, so nothing it keeps off the page leaks through a count; and reason is a code when state is not_applicable, not_computable, failed, unknown or withheld, null when measured or not_processed, and either for not_supported. The rules across rows and between a row and its level are the item checks (nemar.quality-item-checks.v1, neuroschema.quality.check_items, docs/quality-axes.md). No member says stale: a reader derives it from the namespace's provenance.",
   "type": "object",
