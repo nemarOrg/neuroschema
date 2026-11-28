@@ -130,7 +130,7 @@ class TestQualityMetric:
         """0.8.0: whether a larger value is better, a smaller one, or neither."""
         assert errors_for(METRIC, self.valid() | {"direction": word}) == set()
 
-    @pytest.mark.parametrize("word", ["up", "Higher_better", None, ""])
+    @pytest.mark.parametrize("word", ["up", "Higher_better", "neutral", ""])
     def test_direction_outside_the_words(self, word):
         assert errors_for(METRIC, self.valid() | {"direction": word}) == {
             ("enum", "direction")
