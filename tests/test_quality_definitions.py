@@ -458,6 +458,7 @@ def test_vectors_are_current():
     assert {p.name for p in rendered} == {
         "quality-verdicts.v1.json",
         "item-checks.v1.json",
+        "conformance-checks.v1.json",
     }
     for path, text in rendered.items():
         assert path.read_bytes() == text.encode("utf-8"), path.name
