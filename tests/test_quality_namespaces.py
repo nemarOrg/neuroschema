@@ -15,7 +15,13 @@ from pathlib import Path
 
 import pytest
 
-from neuroschema.quality import WORDS, check_items
+from neuroschema.quality import (
+    CONFORMANCE_CHECKS_FORMAT,
+    CONFORMANCE_WORDS,
+    WORDS,
+    check_conformance,
+    check_items,
+)
 from neuroschema.validate import validate_document, validate_file
 from tests.helpers import failures
 
@@ -320,7 +326,11 @@ def test_the_item_check_table_is_the_reference():
 
 
 def test_the_vectors_name_the_spec():
-    for name in ("quality-verdicts.v1.json", "item-checks.v1.json"):
+    for name in (
+        "quality-verdicts.v1.json",
+        "item-checks.v1.json",
+        "conformance-checks.v1.json",
+    ):
         vectors = json.loads((ROOT / "quality" / "vectors" / name).read_text())
         assert (ROOT / vectors["spec"]).resolve() == SPEC
 
@@ -358,3 +368,62 @@ def test_the_quality_files_are_reachable_from_core(core):
         "qualityProvenance.schema.json",
         *(f"{ns}.schema.json" for ns in NAMESPACES),
     }
+
+
+# ── Conformance checks ────────────────────────────────────────────────────
+
+CONFORMANCE_CHECKS = json.loads(
+    (ROOT / "quality" / "vectors" / "conformance-checks.v1.json").read_text()
+)
+
+
+@pytest.mark.parametrize("case", CONFORMANCE_CHECKS["cases"], ids=lambda c: c["name"])
+def test_conformance_check_vectors_replay(case):
+    assert check_conformance(case["document"]) == case["findings"]
+    assert errors_for("conformance", case["document"]) == set()
+
+
+def test_conformance_check_vector_file():
+    assert CONFORMANCE_CHECKS["format"] == CONFORMANCE_CHECKS_FORMAT
+    given = {f["word"] for c in CONFORMANCE_CHECKS["cases"] for f in c["findings"]}
+    assert given == set(CONFORMANCE_WORDS)
+
+
+def test_the_example_passes_the_conformance_checks():
+    assert check_conformance(dataset("conformance")) == []
+
+
+def test_an_error_issue_with_passed_true_is_refused():
+    """The schema allows passed true with counts.error 0; the check refuses
+    an error-severity issue listed beside it."""
+    doc = dataset("conformance")
+    doc["issues"].append(doc["issues"][0] | {"severity": "error", "count": 1})
+    assert errors_for("conformance", doc) == set()
+    assert check_conformance(doc) == [
+        {"word": "error_issue_when_passed", "at": "issues/2"},
+        {"word": "issue_counts_mismatch", "at": "counts/error"},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("warning", "truncated", "findings"),
+    [
+        (5, 0, []),
+        (6, 0, ["counts/warning"]),
+        (4, 0, ["counts/warning"]),
+        (9, 2, []),
+        (4, 2, ["counts/warning"]),
+    ],
+)
+def test_issues_add_up_to_counts(warning, truncated, findings):
+    doc = dataset("conformance")
+    doc["counts"]["warning"] = warning
+    doc["issues_truncated"] = truncated
+    assert [f["at"] for f in check_conformance(doc)] == findings
+
+
+def test_the_conformance_check_table_is_the_reference():
+    documented = re.findall(
+        r"^\| `([a-z_]+)` \|", _section("## Conformance checks"), re.M
+    )
+    assert tuple(documented) == CONFORMANCE_WORDS

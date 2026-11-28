@@ -3,12 +3,14 @@
 Writes ``quality/vectors/quality-verdicts.v1.json`` (each instance's verdict,
 from jsonschema, on the binary64 reading JSON.parse gives) and
 ``quality/vectors/item-checks.v1.json`` (each item list's findings, from the
-Python reference ``neuroschema.quality.check_items``). ``docs/quality-axes.md``
+Python reference ``neuroschema.quality.check_items``) and
+``quality/vectors/conformance-checks.v1.json`` (each conformance document's
+findings, from ``neuroschema.quality.check_conformance``). ``docs/quality-axes.md``
 says how an implementation replays them.
 
 Usage::
 
-    uv run python scripts/generate_quality_vectors.py           # write both files
+    uv run python scripts/generate_quality_vectors.py           # write the files
     uv run python scripts/generate_quality_vectors.py --check   # fail if any differs
 """
 
@@ -20,13 +22,19 @@ import json
 import sys
 from pathlib import Path
 
-from neuroschema.quality import ITEM_CHECKS_FORMAT, check_items
+from neuroschema.quality import (
+    CONFORMANCE_CHECKS_FORMAT,
+    ITEM_CHECKS_FORMAT,
+    check_conformance,
+    check_items,
+)
 from neuroschema.views.models import schema_validator
 
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS = ROOT / "quality" / "vectors"
 VERDICTS_PATH = VECTORS / "quality-verdicts.v1.json"
 ITEM_CHECKS_PATH = VECTORS / "item-checks.v1.json"
+CONFORMANCE_CHECKS_PATH = VECTORS / "conformance-checks.v1.json"
 VERDICTS_FORMAT = "nemar.quality-verdicts.v1"
 SPEC = "docs/quality-axes.md"
 SAFE = 2**53 - 1
@@ -257,6 +265,59 @@ def item_verdicts() -> list[tuple]:
             "item_counts_negative",
             "A negative count.",
             dataset_item(counts=counts(absent=-1)),
+        ),
+        (
+            ITEM,
+            "item_record_unmeasured_counts",
+            "A record-level not_processed row with counts: only measured rows "
+            "carry counts.",
+            item("not_processed", counts=counts(0, 0, 0, 1)),
+        ),
+        (
+            ITEM,
+            "item_not_applicable_counts",
+            "Counts on a not_applicable row.",
+            item(
+                "not_applicable", **{"with": 0, "of": 124}, counts=counts(0, 0, 0, 124)
+            ),
+        ),
+        (
+            ITEM,
+            "item_not_supported_counts",
+            "Counts on a not_supported row.",
+            item(
+                "not_supported", **{"with": 0, "of": 124}, counts=counts(0, 0, 0, 124)
+            ),
+        ),
+        (
+            ITEM,
+            "item_failed_counts",
+            "Counts on a failed row.",
+            item("failed", **{"with": 0, "of": 124}, counts=counts(0, 0, 0, 124)),
+        ),
+        (
+            ITEM,
+            "item_withheld_with",
+            "A withheld row with with: nothing kept off the page is counted.",
+            item("withheld", **{"with": 3, "of": None}),
+        ),
+        (
+            ITEM,
+            "item_withheld_of",
+            "A withheld row with of.",
+            item("withheld", of=124),
+        ),
+        (
+            ITEM,
+            "item_withheld_counts",
+            "A withheld row with counts.",
+            item("withheld", counts=counts(3, 0, 0, 0)),
+        ),
+        (
+            ITEM,
+            "item_withheld_value",
+            "A withheld row with a value.",
+            item("withheld", value="present"),
         ),
         (
             ITEM,
@@ -570,16 +631,40 @@ def item_check_cases() -> list[tuple]:
             [dataset_item(**{"with": None, "of": None})],
         ),
         (
-            "finding_counts_on_unmeasured",
-            "Counts on a not_processed row.",
+            "finding_coverage_missing",
+            "A measured dataset row with with and of both null.",
+            "dataset",
+            [without(dataset_item(**{"with": None, "of": None}), "counts")],
+        ),
+        (
+            "dataset_scoped_element",
+            "An element counted once per dataset states 1 of 1.",
+            "dataset",
+            [item(**{"with": 1, "of": 1})],
+        ),
+        (
+            "dataset_unmeasured_rows",
+            "not_supported, not_applicable, not_processed and withheld rows at "
+            "dataset level, with null with and of: no finding.",
             "dataset",
             [
-                item(
-                    "not_processed",
-                    **{"with": 0, "of": 124},
-                    counts=counts(0, 0, 0, 124),
-                )
+                item("not_supported", id="signal.lineNoiseAfterDb"),
+                item("not_applicable", id="annotation.c0_events"),
+                item("not_processed", id="metadata.readability"),
+                item("withheld", id="metadata.ethicsApproval"),
             ],
+        ),
+        (
+            "measured_counts_beside_failed",
+            "A measured row with counts beside a failed row without: no finding.",
+            "dataset",
+            [dataset_item(), item("failed", id="metadata.participants")],
+        ),
+        (
+            "repeated_and_with_exceeds_of",
+            "A repeated row whose with also exceeds of: row_repeated first.",
+            "dataset",
+            [dataset_item(), without(dataset_item(**{"with": 125}), "counts")],
         ),
         (
             "every_finding_in_order",
@@ -614,11 +699,71 @@ def item_checks() -> dict:
     }
 
 
+def conformance_check_cases() -> list[tuple]:
+    base = _example(DATASET_EXAMPLE, "conformance")
+    warning = base["issues"][0]
+    error = warning | {"code": "JSON_INVALID", "sub_code": None, "severity": "error"}
+    failed = base | {
+        "passed": False,
+        "counts": {"error": 2, "warning": 5},
+        "issues": [error | {"count": 2}, *base["issues"]],
+    }
+    return [
+        ("example", "The example: 0 errors, 5 warnings over two codes.", base),
+        ("failed", "Two errors listed and counted, passed false.", failed),
+        (
+            "finding_error_issue_when_passed",
+            "An error issue in a document that says it passed, with counts.error 0: "
+            "the issue, then the error count it does not add up to.",
+            base | {"issues": [*base["issues"], error | {"count": 1}]},
+        ),
+        (
+            "finding_issue_counts_mismatch",
+            "Listed warnings sum to 5, counts.warning says 6, nothing left out.",
+            base | {"counts": {"error": 0, "warning": 6}},
+        ),
+        (
+            "truncated_under",
+            "Issues left out: listed warnings (5) under counts.warning (9) pass.",
+            base | {"counts": {"error": 0, "warning": 9}, "issues_truncated": 3},
+        ),
+        (
+            "truncated_over",
+            "Issues left out, yet listed warnings (5) exceed counts.warning (4).",
+            base | {"counts": {"error": 0, "warning": 4}, "issues_truncated": 1},
+        ),
+    ]
+
+
+def conformance_checks() -> dict:
+    return {
+        "format": CONFORMANCE_CHECKS_FORMAT,
+        "spec": SPEC,
+        "description": (
+            "The rule of a conformance document that JSON Schema cannot state: "
+            "its issues add up to its counts. For each case, run the conformance "
+            "checks on document and compare the findings: each {word, at}, the "
+            "issues in order, then counts/error, then counts/warning; an empty "
+            "list passes. Every document is schema-valid."
+        ),
+        "cases": [
+            {
+                "name": name,
+                "covers": covers,
+                "document": document,
+                "findings": check_conformance(document),
+            }
+            for name, covers, document in conformance_check_cases()
+        ],
+    }
+
+
 def render() -> dict[Path, str]:
     """The text of each vectors file."""
     return {
         VERDICTS_PATH: json.dumps(verdicts(), indent=2) + "\n",
         ITEM_CHECKS_PATH: json.dumps(item_checks(), indent=2) + "\n",
+        CONFORMANCE_CHECKS_PATH: json.dumps(conformance_checks(), indent=2) + "\n",
     }
 
 

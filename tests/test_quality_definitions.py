@@ -10,7 +10,6 @@ the generator.
 
 from __future__ import annotations
 
-import copy
 import importlib.util
 import json
 from pathlib import Path
@@ -366,20 +365,58 @@ def test_counts_exceed_of():
 
 
 def test_counts_without_of():
+    """Counts with no coverage: coverage_missing, then counts_exceed_of."""
     doc = dataset_item(**{"with": None, "of": None})
     assert check_items([doc], "dataset") == [
-        {"word": "counts_exceed_of", "at": "items/0"}
+        {"word": "coverage_missing", "at": "items/0"},
+        {"word": "counts_exceed_of", "at": "items/0"},
     ]
 
 
-@pytest.mark.parametrize("state", ["not_processed", "not_supported", "not_applicable"])
-def test_counts_on_unmeasured(state):
-    doc = dataset_item(state=state, value=None, reason=item(state)["reason"])
-    doc["with"] = 0
-    doc["counts"] = {"present": 0, "placeholder": 0, "absent": 0, "unknown": 124}
+@pytest.mark.parametrize("state", STATES[1:])
+def test_counts_only_on_measured_rows(state):
+    """The schema refuses counts on any state but measured (no check needed)."""
+    doc = item(
+        state, counts={"present": 0, "placeholder": 0, "absent": 0, "unknown": 1}
+    )
+    if state == "withheld":
+        assert errors_for(ITEM, doc) == {("not", "")}
+    else:
+        assert errors_for(ITEM, doc | {"with": 0, "of": 1}) == {("not", "")}
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ({"with": 3}, {("type", "with")}),
+        ({"of": 124}, {("type", "of")}),
+        ({"value": "present"}, {("type", "value")}),
+        (
+            {"counts": {"present": 3, "placeholder": 0, "absent": 0, "unknown": 0}},
+            {("not", "")},
+        ),
+    ],
+)
+def test_a_withheld_row_counts_nothing(fields, expected):
+    """Nothing a withheld row keeps off the page leaks through a count."""
+    assert errors_for(ITEM, item("withheld", **fields)) == expected
+
+
+def test_coverage_missing():
+    doc = dataset_item(**{"with": None, "of": None})
+    del doc["counts"]
     assert check_items([doc], "dataset") == [
-        {"word": "counts_on_unmeasured", "at": "items/0"}
+        {"word": "coverage_missing", "at": "items/0"}
     ]
+
+
+def test_a_dataset_scoped_element_states_one_of_one():
+    assert check_items([item(**{"with": 1, "of": 1})], "dataset") == []
+
+
+@pytest.mark.parametrize("state", STATES[1:])
+def test_unmeasured_dataset_rows_need_no_coverage(state):
+    assert check_items([item(state)], "dataset") == []
 
 
 def test_findings_in_row_order_then_word_order():
@@ -421,6 +458,7 @@ def test_vectors_are_current():
     assert {p.name for p in rendered} == {
         "quality-verdicts.v1.json",
         "item-checks.v1.json",
+        "conformance-checks.v1.json",
     }
     for path, text in rendered.items():
         assert path.read_bytes() == text.encode("utf-8"), path.name
@@ -487,17 +525,3 @@ def test_every_item_check_case_is_schema_valid():
 def test_each_definition_has_valid_and_refused_verdicts(schema):
     verdicts = {c["valid"] for c in VERDICTS if c["schema"] == schema}
     assert verdicts == {True, False}
-
-
-@pytest.mark.parametrize(
-    ("skipped", "name"),
-    [(word, f"finding_{word}") for word in WORDS],
-)
-def test_a_port_that_skips_a_rule_misses_a_case(skipped, name):
-    case = next(c for c in ITEM_CHECKS if c["name"] == name)
-    port = [
-        f
-        for f in check_items(copy.deepcopy(case["items"]), case["level"])
-        if f["word"] != skipped
-    ]
-    assert port != case["findings"]

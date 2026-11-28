@@ -241,35 +241,158 @@
       ],
       "findings": [
         {
+          "word": "coverage_missing",
+          "at": "items/0"
+        },
+        {
           "word": "counts_exceed_of",
           "at": "items/0"
         }
       ]
     },
     {
-      "name": "finding_counts_on_unmeasured",
-      "covers": "Counts on a not_processed row.",
+      "name": "finding_coverage_missing",
+      "covers": "A measured dataset row with with and of both null.",
       "level": "dataset",
       "items": [
         {
           "id": "metadata.readme",
-          "state": "not_processed",
-          "value": null,
-          "with": 0,
-          "of": 124,
-          "reason": null,
-          "counts": {
-            "present": 0,
-            "placeholder": 0,
-            "absent": 0,
-            "unknown": 124
-          }
+          "state": "measured",
+          "value": "present",
+          "with": null,
+          "of": null,
+          "reason": null
         }
       ],
       "findings": [
         {
-          "word": "counts_on_unmeasured",
+          "word": "coverage_missing",
           "at": "items/0"
+        }
+      ]
+    },
+    {
+      "name": "dataset_scoped_element",
+      "covers": "An element counted once per dataset states 1 of 1.",
+      "level": "dataset",
+      "items": [
+        {
+          "id": "metadata.readme",
+          "state": "measured",
+          "value": "present",
+          "with": 1,
+          "of": 1,
+          "reason": null
+        }
+      ],
+      "findings": []
+    },
+    {
+      "name": "dataset_unmeasured_rows",
+      "covers": "not_supported, not_applicable, not_processed and withheld rows at dataset level, with null with and of: no finding.",
+      "level": "dataset",
+      "items": [
+        {
+          "id": "signal.lineNoiseAfterDb",
+          "state": "not_supported",
+          "value": null,
+          "with": null,
+          "of": null,
+          "reason": null
+        },
+        {
+          "id": "annotation.c0_events",
+          "state": "not_applicable",
+          "value": null,
+          "with": null,
+          "of": null,
+          "reason": "no_events"
+        },
+        {
+          "id": "metadata.readability",
+          "state": "not_processed",
+          "value": null,
+          "with": null,
+          "of": null,
+          "reason": null
+        },
+        {
+          "id": "metadata.ethicsApproval",
+          "state": "withheld",
+          "value": null,
+          "with": null,
+          "of": null,
+          "reason": "no_events"
+        }
+      ],
+      "findings": []
+    },
+    {
+      "name": "measured_counts_beside_failed",
+      "covers": "A measured row with counts beside a failed row without: no finding.",
+      "level": "dataset",
+      "items": [
+        {
+          "id": "metadata.readme",
+          "state": "measured",
+          "value": "present",
+          "with": 30,
+          "of": 124,
+          "reason": null,
+          "counts": {
+            "present": 30,
+            "placeholder": 4,
+            "absent": 88,
+            "unknown": 2
+          }
+        },
+        {
+          "id": "metadata.participants",
+          "state": "failed",
+          "value": null,
+          "with": null,
+          "of": null,
+          "reason": "no_events"
+        }
+      ],
+      "findings": []
+    },
+    {
+      "name": "repeated_and_with_exceeds_of",
+      "covers": "A repeated row whose with also exceeds of: row_repeated first.",
+      "level": "dataset",
+      "items": [
+        {
+          "id": "metadata.readme",
+          "state": "measured",
+          "value": "present",
+          "with": 30,
+          "of": 124,
+          "reason": null,
+          "counts": {
+            "present": 30,
+            "placeholder": 4,
+            "absent": 88,
+            "unknown": 2
+          }
+        },
+        {
+          "id": "metadata.readme",
+          "state": "measured",
+          "value": "present",
+          "with": 125,
+          "of": 124,
+          "reason": null
+        }
+      ],
+      "findings": [
+        {
+          "word": "row_repeated",
+          "at": "items/1"
+        },
+        {
+          "word": "with_exceeds_of",
+          "at": "items/1"
         }
       ]
     },

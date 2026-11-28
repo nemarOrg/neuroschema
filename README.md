@@ -69,12 +69,12 @@ views/
   montages/                        # Standard montages for nemar.sensor-labels.v1, with PROVENANCE.json
   vectors/                         # Test vectors for the view algorithms, models, preset checks and verdicts
 quality/
-  vectors/                         # Quality verdicts and item-check vectors
+  vectors/                         # Quality verdicts, item-check and conformance-check vectors
 src/neuroschema/
   validate.py                      # The validator and CLI (schemas resolved from schema/, nothing fetched)
   ijson.py                         # The I-JSON reader every JSON text goes through
   records.py                       # The record checks a dataQuality entry's cross-field rules need
-  quality.py                       # The item checks a quality namespace's rows need
+  quality.py                       # The item and conformance checks no schema can state
   views/                           # Python references: registry, digest, models, presets, sensor maps, activations
 scripts/
   generate_kind_vectors.py         # Writes the generic-kind model, preset-check and verdict vectors
