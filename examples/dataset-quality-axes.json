@@ -1,0 +1,201 @@
+{
+  "schema_version": "0.6.1",
+  "doc_type": "dataset",
+  "dataset_id": "xx099999",
+  "name": "Fictional dataset for the quality axes example",
+  "source": "nemar",
+  "recording_modality": [
+    "EEG"
+  ],
+  "extensions": {
+    "metadataQuality": {
+      "level": "dataset",
+      "provenance": {
+        "checker": {
+          "name": "nemar-metadata",
+          "version": "1.0.0"
+        },
+        "item_set_version": "1",
+        "dataset_version": "1.0.0",
+        "source_commit": "0123456789abcdef0123456789abcdef01234567",
+        "input_sha256": "3f2a9c1e7b6d4a0f8e5c2b1d9a7f6e4c3b2a1d0e9f8c7b6a5d4e3f2a1b0c9d8e",
+        "validator": null,
+        "bids_schema_version": null,
+        "computed_at": "2026-11-28T12:00:00Z"
+      },
+      "items": [
+        {
+          "id": "metadata.readme",
+          "state": "measured",
+          "value": "present",
+          "with": 124,
+          "of": 124,
+          "reason": null
+        },
+        {
+          "id": "metadata.participantsAge",
+          "state": "measured",
+          "value": "present",
+          "with": 30,
+          "of": 124,
+          "reason": null,
+          "counts": {
+            "present": 30,
+            "placeholder": 4,
+            "absent": 88,
+            "unknown": 2
+          }
+        },
+        {
+          "id": "metadata.powerLineFrequency",
+          "state": "measured",
+          "value": "present",
+          "with": 124,
+          "of": 124,
+          "reason": null,
+          "counts": {
+            "present": 124,
+            "placeholder": 0,
+            "absent": 0,
+            "unknown": 0
+          }
+        },
+        {
+          "id": "metadata.electrodePositions",
+          "state": "measured",
+          "value": "absent",
+          "with": 120,
+          "of": 124,
+          "reason": null,
+          "counts": {
+            "present": 4,
+            "placeholder": 0,
+            "absent": 120,
+            "unknown": 0
+          }
+        },
+        {
+          "id": "metadata.readability",
+          "state": "not_processed",
+          "value": null,
+          "with": null,
+          "of": null,
+          "reason": null
+        },
+        {
+          "id": "metadata.ethicsApproval",
+          "state": "withheld",
+          "value": null,
+          "with": null,
+          "of": null,
+          "reason": "small_cell"
+        }
+      ]
+    },
+    "annotationQuality": {
+      "level": "dataset",
+      "provenance": {
+        "checker": {
+          "name": "nemar-annotation",
+          "version": "1.0.0"
+        },
+        "item_set_version": "1",
+        "dataset_version": "1.0.0",
+        "source_commit": "0123456789abcdef0123456789abcdef01234567",
+        "input_sha256": "3f2a9c1e7b6d4a0f8e5c2b1d9a7f6e4c3b2a1d0e9f8c7b6a5d4e3f2a1b0c9d8e",
+        "validator": null,
+        "bids_schema_version": null,
+        "computed_at": "2026-11-28T12:00:00Z"
+      },
+      "items": [
+        {
+          "id": "annotation.c0_events",
+          "state": "measured",
+          "value": "present",
+          "with": 124,
+          "of": 124,
+          "reason": null
+        },
+        {
+          "id": "annotation.c1_event_codes",
+          "state": "measured",
+          "value": "placeholder",
+          "with": 80,
+          "of": 124,
+          "reason": null,
+          "counts": {
+            "present": 44,
+            "placeholder": 80,
+            "absent": 0,
+            "unknown": 0
+          }
+        },
+        {
+          "id": "annotation.c2_hed_present",
+          "state": "measured",
+          "value": "absent",
+          "with": 124,
+          "of": 124,
+          "reason": null,
+          "counts": {
+            "present": 0,
+            "placeholder": 0,
+            "absent": 124,
+            "unknown": 0
+          }
+        },
+        {
+          "id": "annotation.c3_hed_valid",
+          "state": "not_computable",
+          "value": null,
+          "with": null,
+          "of": null,
+          "reason": "hed_absent"
+        }
+      ],
+      "hed": {
+        "validator_version": null,
+        "schema_versions": []
+      }
+    },
+    "conformance": {
+      "level": "dataset",
+      "provenance": {
+        "checker": {
+          "name": "nemar-conformance",
+          "version": "1.0.0"
+        },
+        "item_set_version": null,
+        "dataset_version": "1.0.0",
+        "source_commit": "0123456789abcdef0123456789abcdef01234567",
+        "input_sha256": "3f2a9c1e7b6d4a0f8e5c2b1d9a7f6e4c3b2a1d0e9f8c7b6a5d4e3f2a1b0c9d8e",
+        "validator": {
+          "name": "@bids/validator",
+          "version": "2.0.6"
+        },
+        "bids_schema_version": "1.10.0",
+        "computed_at": "2026-11-28T12:00:00Z"
+      },
+      "passed": true,
+      "counts": {
+        "error": 0,
+        "warning": 5
+      },
+      "issues": [
+        {
+          "code": "SIDECAR_KEY_RECOMMENDED",
+          "sub_code": "PowerLineFrequency",
+          "severity": "warning",
+          "count": 4
+        },
+        {
+          "code": "README_FILE_SMALL",
+          "sub_code": null,
+          "severity": "warning",
+          "count": 1
+        }
+      ],
+      "issues_truncated": 0
+    }
+  }
+}
