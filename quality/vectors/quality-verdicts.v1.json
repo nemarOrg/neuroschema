@@ -1,0 +1,1106 @@
+{
+  "format": "nemar.quality-verdicts.v1",
+  "spec": "docs/quality-axes.md",
+  "description": "Quality states, item results, provenance blocks and quality namespaces with jsonschema's verdicts, for an implementation that checks them with another engine. schema is a path under schema/. Each verdict is on the binary64 reading of the instance, as JSON.parse reads it. Only valid binds an implementation; errors list each failing keyword and instance path jsonschema reports.",
+  "cases": [
+    {
+      "name": "state_measured",
+      "covers": "The state word measured.",
+      "schema": "definitions/qualityState.schema.json",
+      "instance": "measured",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "state_not_applicable",
+      "covers": "The state word not_applicable.",
+      "schema": "definitions/qualityState.schema.json",
+      "instance": "not_applicable",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "state_not_supported",
+      "covers": "The state word not_supported.",
+      "schema": "definitions/qualityState.schema.json",
+      "instance": "not_supported",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "state_not_processed",
+      "covers": "The state word not_processed.",
+      "schema": "definitions/qualityState.schema.json",
+      "instance": "not_processed",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "state_not_computable",
+      "covers": "The state word not_computable.",
+      "schema": "definitions/qualityState.schema.json",
+      "instance": "not_computable",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "state_failed",
+      "covers": "The state word failed.",
+      "schema": "definitions/qualityState.schema.json",
+      "instance": "failed",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "state_unknown",
+      "covers": "The state word unknown.",
+      "schema": "definitions/qualityState.schema.json",
+      "instance": "unknown",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "state_withheld",
+      "covers": "The state word withheld.",
+      "schema": "definitions/qualityState.schema.json",
+      "instance": "withheld",
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "state_stale",
+      "covers": "stale is derived on read, never a state.",
+      "schema": "definitions/qualityState.schema.json",
+      "instance": "stale",
+      "valid": false,
+      "errors": [
+        [
+          "enum",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "state_partial",
+      "covers": "partial is measured with low coverage.",
+      "schema": "definitions/qualityState.schema.json",
+      "instance": "partial",
+      "valid": false,
+      "errors": [
+        [
+          "enum",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "state_capitalized",
+      "covers": "The words are lowercase.",
+      "schema": "definitions/qualityState.schema.json",
+      "instance": "Measured",
+      "valid": false,
+      "errors": [
+        [
+          "enum",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_measured_present",
+      "covers": "measured with value present.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_measured_placeholder",
+      "covers": "measured with value placeholder.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "placeholder",
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_measured_absent",
+      "covers": "measured with value absent.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "absent",
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_not_applicable",
+      "covers": "not_applicable with a reason and no value.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_applicable",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": "no_events"
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_not_computable",
+      "covers": "not_computable with a reason and no value.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_computable",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": "no_events"
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_failed",
+      "covers": "failed with a reason and no value.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "failed",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": "no_events"
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_unknown",
+      "covers": "unknown with a reason and no value.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "unknown",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": "no_events"
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_withheld",
+      "covers": "withheld with a reason and no value.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "withheld",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": "no_events"
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_not_processed",
+      "covers": "not_processed: no value, no reason.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_processed",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_not_supported_no_reason",
+      "covers": "not_supported with no reason.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_supported",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_not_supported_datatype",
+      "covers": "not_supported with a datatype word.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_supported",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": "meg"
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_value_unmeasured",
+      "covers": "A value with a state other than measured.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_processed",
+        "value": "absent",
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "value"
+        ]
+      ]
+    },
+    {
+      "name": "item_measured_no_value",
+      "covers": "measured with a null value.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "value"
+        ]
+      ]
+    },
+    {
+      "name": "item_value_word",
+      "covers": "A value outside the three classes.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "n/a",
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": false,
+      "errors": [
+        [
+          "enum",
+          "value"
+        ]
+      ]
+    },
+    {
+      "name": "item_failed_no_reason",
+      "covers": "failed with a null reason.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "failed",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "reason"
+        ]
+      ]
+    },
+    {
+      "name": "item_withheld_no_reason",
+      "covers": "withheld with a null reason.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "withheld",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "reason"
+        ]
+      ]
+    },
+    {
+      "name": "item_measured_reason",
+      "covers": "measured with a reason.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": null,
+        "of": null,
+        "reason": "load_failed"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "reason"
+        ]
+      ]
+    },
+    {
+      "name": "item_not_processed_reason",
+      "covers": "not_processed with a reason.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_processed",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": "queued"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "reason"
+        ]
+      ]
+    },
+    {
+      "name": "item_unknown_member",
+      "covers": "A member the shape does not define.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": null,
+        "of": null,
+        "reason": null,
+        "stale": true
+      },
+      "valid": false,
+      "errors": [
+        [
+          "additionalProperties",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_missing_reason",
+      "covers": "reason is required, even when null.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": null,
+        "of": null
+      },
+      "valid": false,
+      "errors": [
+        [
+          "required",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_with_negative",
+      "covers": "A negative with.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": -1,
+        "of": 124,
+        "reason": null,
+        "counts": {
+          "present": 30,
+          "placeholder": 4,
+          "absent": 88,
+          "unknown": 2
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "minimum",
+          "with"
+        ]
+      ]
+    },
+    {
+      "name": "item_with_beyond_2_53",
+      "covers": "A with above 2^53 - 1.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": 9007199254740992,
+        "of": 124,
+        "reason": null,
+        "counts": {
+          "present": 30,
+          "placeholder": 4,
+          "absent": 88,
+          "unknown": 2
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "maximum",
+          "with"
+        ]
+      ]
+    },
+    {
+      "name": "item_with_fraction",
+      "covers": "A fractional with.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": 1.5,
+        "of": 124,
+        "reason": null,
+        "counts": {
+          "present": 30,
+          "placeholder": 4,
+          "absent": 88,
+          "unknown": 2
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "with"
+        ]
+      ]
+    },
+    {
+      "name": "item_id_trailing_newline",
+      "covers": "An id with a trailing newline.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme\n",
+        "state": "measured",
+        "value": "present",
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": false,
+      "errors": [
+        [
+          "pattern",
+          "id"
+        ]
+      ]
+    },
+    {
+      "name": "item_id_uppercase_axis",
+      "covers": "An id whose first segment is uppercase.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "Metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": false,
+      "errors": [
+        [
+          "pattern",
+          "id"
+        ]
+      ]
+    },
+    {
+      "name": "item_id_dollar",
+      "covers": "An id with a $, unsafe as a document key.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.read$me",
+        "state": "measured",
+        "value": "present",
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": false,
+      "errors": [
+        [
+          "pattern",
+          "id"
+        ]
+      ]
+    },
+    {
+      "name": "item_id_one_segment",
+      "covers": "An id with no element segment.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata",
+        "state": "measured",
+        "value": "present",
+        "with": null,
+        "of": null,
+        "reason": null
+      },
+      "valid": false,
+      "errors": [
+        [
+          "pattern",
+          "id"
+        ]
+      ]
+    },
+    {
+      "name": "item_dataset_counts",
+      "covers": "A dataset row with all four counts.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": 30,
+        "of": 124,
+        "reason": null,
+        "counts": {
+          "present": 30,
+          "placeholder": 4,
+          "absent": 88,
+          "unknown": 2
+        }
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "item_counts_three",
+      "covers": "counts with three members.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": 30,
+        "of": 124,
+        "reason": null,
+        "counts": {
+          "present": 30,
+          "placeholder": 4,
+          "absent": 88
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "required",
+          "counts"
+        ]
+      ]
+    },
+    {
+      "name": "item_counts_fifth",
+      "covers": "counts with a fifth member.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": 30,
+        "of": 124,
+        "reason": null,
+        "counts": {
+          "present": 30,
+          "placeholder": 4,
+          "absent": 88,
+          "unknown": 2,
+          "not_computable": 0
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "additionalProperties",
+          "counts"
+        ]
+      ]
+    },
+    {
+      "name": "item_counts_negative",
+      "covers": "A negative count.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": 30,
+        "of": 124,
+        "reason": null,
+        "counts": {
+          "present": 30,
+          "placeholder": 4,
+          "absent": -1,
+          "unknown": 2
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "minimum",
+          "counts/absent"
+        ]
+      ]
+    },
+    {
+      "name": "item_record_unmeasured_counts",
+      "covers": "A record-level not_processed row with counts: only measured rows carry counts.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_processed",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": null,
+        "counts": {
+          "present": 0,
+          "placeholder": 0,
+          "absent": 0,
+          "unknown": 1
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "not",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_not_applicable_counts",
+      "covers": "Counts on a not_applicable row.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_applicable",
+        "value": null,
+        "with": 0,
+        "of": 124,
+        "reason": "no_events",
+        "counts": {
+          "present": 0,
+          "placeholder": 0,
+          "absent": 0,
+          "unknown": 124
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "not",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_not_supported_counts",
+      "covers": "Counts on a not_supported row.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_supported",
+        "value": null,
+        "with": 0,
+        "of": 124,
+        "reason": null,
+        "counts": {
+          "present": 0,
+          "placeholder": 0,
+          "absent": 0,
+          "unknown": 124
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "not",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_failed_counts",
+      "covers": "Counts on a failed row.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "failed",
+        "value": null,
+        "with": 0,
+        "of": 124,
+        "reason": "no_events",
+        "counts": {
+          "present": 0,
+          "placeholder": 0,
+          "absent": 0,
+          "unknown": 124
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "not",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_withheld_with",
+      "covers": "A withheld row with with: nothing kept off the page is counted.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "withheld",
+        "value": null,
+        "with": 3,
+        "of": null,
+        "reason": "no_events"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "with"
+        ]
+      ]
+    },
+    {
+      "name": "item_withheld_of",
+      "covers": "A withheld row with of.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "withheld",
+        "value": null,
+        "with": null,
+        "of": 124,
+        "reason": "no_events"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "of"
+        ]
+      ]
+    },
+    {
+      "name": "item_withheld_counts",
+      "covers": "A withheld row with counts.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "withheld",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": "no_events",
+        "counts": {
+          "present": 3,
+          "placeholder": 0,
+          "absent": 0,
+          "unknown": 0
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "not",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_withheld_value",
+      "covers": "A withheld row with a value.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "withheld",
+        "value": "present",
+        "with": null,
+        "of": null,
+        "reason": "no_events"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "value"
+        ]
+      ]
+    },
+    {
+      "name": "item_counts_fraction",
+      "covers": "A fractional count.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "measured",
+        "value": "present",
+        "with": 30,
+        "of": 124,
+        "reason": null,
+        "counts": {
+          "present": 30,
+          "placeholder": 4,
+          "absent": 0.5,
+          "unknown": 2
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "counts/absent"
+        ]
+      ]
+    },
+    {
+      "name": "provenance",
+      "covers": "A full provenance block.",
+      "schema": "definitions/qualityProvenance.schema.json",
+      "instance": {
+        "checker": {
+          "name": "nemar-metadata",
+          "version": "1.0.0"
+        },
+        "item_set_version": "1",
+        "dataset_version": "1.0.0",
+        "source_commit": "0123456789abcdef0123456789abcdef01234567",
+        "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "validator": {
+          "name": "@bids/validator",
+          "version": "2.0.6"
+        },
+        "bids_schema_version": "1.10.0",
+        "computed_at": "2026-11-28T12:00:00Z"
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "provenance_nulls",
+      "covers": "Every nullable member null.",
+      "schema": "definitions/qualityProvenance.schema.json",
+      "instance": {
+        "checker": {
+          "name": "nemar-metadata",
+          "version": "1.0.0"
+        },
+        "item_set_version": null,
+        "dataset_version": null,
+        "source_commit": null,
+        "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "validator": null,
+        "bids_schema_version": null,
+        "computed_at": "2026-11-28T12:00:00Z"
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "provenance_nanoseconds",
+      "covers": "computed_at with nine digits.",
+      "schema": "definitions/qualityProvenance.schema.json",
+      "instance": {
+        "checker": {
+          "name": "nemar-metadata",
+          "version": "1.0.0"
+        },
+        "item_set_version": "1",
+        "dataset_version": "1.0.0",
+        "source_commit": "0123456789abcdef0123456789abcdef01234567",
+        "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "validator": {
+          "name": "@bids/validator",
+          "version": "2.0.6"
+        },
+        "bids_schema_version": "1.10.0",
+        "computed_at": "2026-11-28T12:00:00.123456789Z"
+      },
+      "valid": true,
+      "errors": []
+    },
+    {
+      "name": "provenance_no_z",
+      "covers": "computed_at without Z.",
+      "schema": "definitions/qualityProvenance.schema.json",
+      "instance": {
+        "checker": {
+          "name": "nemar-metadata",
+          "version": "1.0.0"
+        },
+        "item_set_version": "1",
+        "dataset_version": "1.0.0",
+        "source_commit": "0123456789abcdef0123456789abcdef01234567",
+        "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "validator": {
+          "name": "@bids/validator",
+          "version": "2.0.6"
+        },
+        "bids_schema_version": "1.10.0",
+        "computed_at": "2026-11-28T12:00:00"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "pattern",
+          "computed_at"
+        ]
+      ]
+    },
+    {
+      "name": "provenance_commit_39",
+      "covers": "source_commit of 39 hex digits.",
+      "schema": "definitions/qualityProvenance.schema.json",
+      "instance": {
+        "checker": {
+          "name": "nemar-metadata",
+          "version": "1.0.0"
+        },
+        "item_set_version": "1",
+        "dataset_version": "1.0.0",
+        "source_commit": "000000000000000000000000000000000000000",
+        "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "validator": {
+          "name": "@bids/validator",
+          "version": "2.0.6"
+        },
+        "bids_schema_version": "1.10.0",
+        "computed_at": "2026-11-28T12:00:00Z"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "pattern",
+          "source_commit"
+        ]
+      ]
+    },
+    {
+      "name": "provenance_no_input_sha256",
+      "covers": "input_sha256 missing.",
+      "schema": "definitions/qualityProvenance.schema.json",
+      "instance": {
+        "checker": {
+          "name": "nemar-metadata",
+          "version": "1.0.0"
+        },
+        "item_set_version": "1",
+        "dataset_version": "1.0.0",
+        "source_commit": "0123456789abcdef0123456789abcdef01234567",
+        "validator": {
+          "name": "@bids/validator",
+          "version": "2.0.6"
+        },
+        "bids_schema_version": "1.10.0",
+        "computed_at": "2026-11-28T12:00:00Z"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "required",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "provenance_validator_member",
+      "covers": "A validator with a path.",
+      "schema": "definitions/qualityProvenance.schema.json",
+      "instance": {
+        "checker": {
+          "name": "nemar-metadata",
+          "version": "1.0.0"
+        },
+        "item_set_version": "1",
+        "dataset_version": "1.0.0",
+        "source_commit": "0123456789abcdef0123456789abcdef01234567",
+        "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "validator": {
+          "name": "@bids/validator",
+          "version": "2",
+          "path": "/x"
+        },
+        "bids_schema_version": "1.10.0",
+        "computed_at": "2026-11-28T12:00:00Z"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "additionalProperties",
+          "validator"
+        ]
+      ]
+    }
+  ]
+}

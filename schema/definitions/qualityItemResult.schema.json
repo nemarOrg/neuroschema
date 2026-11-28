@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.6.1/schema/definitions/qualityItemResult.schema.json",
+  "title": "Quality Item Result",
+  "description": "One element's result in a quality namespace (metadataQuality, annotationQuality): one row per element of the producer's inventory, at dataset or record level (the namespace's level). The schema states the rules about one row: value is set exactly when state is measured; counts is carried only when state is measured; a withheld row carries no value, with, of or counts, so nothing it keeps off the page leaks through a count; and reason is a code when state is not_applicable, not_computable, failed, unknown or withheld, null when measured or not_processed, and either for not_supported. The rules across rows and between a row and its level are the item checks (nemar.quality-item-checks.v1, neuroschema.quality.check_items, docs/quality-axes.md). No member says stale: a reader derives it from the namespace's provenance.",
+  "type": "object",
+  "required": [
+    "id",
+    "state",
+    "value",
+    "with",
+    "of",
+    "reason"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9]*(\\.[A-Za-z][A-Za-z0-9_]{0,63})+$(?!\n)",
+      "description": "The element's id in the producer's inventory (for NEMAR, metadata.readme): a lowercase axis word, then one or more dot-separated segments of letters, digits and underscores. neuroschema does not list the ids."
+    },
+    "state": {
+      "$ref": "../definitions/qualityState.schema.json",
+      "description": "The element's state."
+    },
+    "value": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "present",
+        "placeholder",
+        "absent",
+        null
+      ],
+      "description": "The measured class: present, placeholder (n/a, empty or a known sentinel) or absent; null exactly when state is not measured. At dataset level it is the headline class with counts; which class that is, is the writer's rule."
+    },
+    "with": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Dataset level: the applicable recordings in the class value names (a measured row states it; an element counted once per dataset states 1 of 1). Record level and withheld: null."
+    },
+    "of": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Dataset level: the applicable recordings (a measured row states it; an element counted once per dataset states 1). Record level and withheld: null."
+    },
+    "counts": {
+      "type": "object",
+      "description": "Dataset level only, optional, and only when state is measured: the applicable recordings per class, so placeholder is counted apart from present and recordings the checker could not decide have a home. Absent at record level.",
+      "required": [
+        "present",
+        "placeholder",
+        "absent",
+        "unknown"
+      ],
+      "properties": {
+        "present": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Recordings where the element is present."
+        },
+        "placeholder": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Recordings where the element is declared as n/a, empty or a known sentinel."
+        },
+        "absent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Recordings where the element is absent."
+        },
+        "unknown": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Recordings where the checker could not decide."
+        }
+      },
+      "additionalProperties": false
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "$ref": "../definitions/processingTypes.schema.json#/$defs/failureCode"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The public code of the state: a code when state is not_applicable, not_computable, failed, unknown or withheld (for not_computable, the code of the element that blocks it); null when measured or not_processed; a code or null when not_supported (a datatype word allowed)."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "const": "measured"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "not_applicable",
+              "not_supported",
+              "not_processed",
+              "not_computable",
+              "failed",
+              "unknown",
+              "withheld"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "not_applicable",
+              "not_computable",
+              "failed",
+              "unknown",
+              "withheld"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "measured",
+              "not_processed"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "not_applicable",
+              "not_supported",
+              "not_processed",
+              "not_computable",
+              "failed",
+              "unknown",
+              "withheld"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "not": {
+          "required": [
+            "counts"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "const": "withheld"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "with": {
+            "type": "null"
+          },
+          "of": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}
