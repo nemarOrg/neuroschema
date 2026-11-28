@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.6.1/schema/extensions/metadataQuality.schema.json",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.7.0/schema/extensions/metadataQuality.schema.json",
   "title": "Metadata Quality Extension",
   "description": "The metadata completeness axis: how well a dataset version's Brain Imaging Data Structure (BIDS) description supports reuse, as one row per element of the producer's item set. level dataset: each row counts the applicable recordings (with of of, and optional counts); level record: one recording's rows, with null counts. The two shapes are identical in 0.7.0 except level. Rows hold class words and counts, never values (no ages, no free text). docs/quality-axes.md is the normative text. No member says stale: a reader derives it from the provenance against the current dataset and checker versions. Closed at its root and in every $defs entry: a member no schema checks is refused rather than carried along.",
   "type": "object",
