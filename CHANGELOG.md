@@ -5,6 +5,28 @@ While the schema is pre-1.0, a MINOR bump marks a breaking change or a new exten
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-28
+
+Quality is reported on separate axes with one state vocabulary (nemarOrg/neuroschema#41, part of nemarOrg/nemar-cli#2524).
+A MINOR release because it adds a new extension namespace (three of them, `.rules/schema-design.md` Versioning).
+Every document valid under 0.6.1 stays valid, unless it already carried an `extensions.metadataQuality`, `extensions.annotationQuality` or `extensions.conformance` member, which the open container did not check before and the closed namespaces now do.
+
+### Added
+
+- `schema/definitions/qualityState.schema.json`: the eight quality state words, `measured`, `not_applicable`, `not_supported`, `not_processed`, `not_computable`, `failed`, `unknown` and `withheld`. There is no `stale`, `partial` or in-progress state: `stale` is derived on read from a record's provenance and never stored.
+- `schema/definitions/qualityItemResult.schema.json`: one element's closed row `{id, state, value, with, of, reason}`, with an optional dataset-level `counts {present, placeholder, absent, unknown}`; `value` is set exactly when `state` is `measured`, and `reason` is a failure code, null or either by state.
+- `schema/definitions/qualityProvenance.schema.json`: the provenance block the three namespaces share (checker, item-set version, dataset version, source commit, input SHA-256, validator, BIDS schema version, computed time); the input digest is part of a stored record's key.
+- `schema/extensions/metadataQuality.schema.json` and `schema/extensions/annotationQuality.schema.json`: the metadata completeness and annotation axes at dataset and record level, `level`, `provenance` and at most 256 `items`; `annotationQuality` adds an optional `hed` block with the HED validator and schema versions. Both are closed at their root and in every `$defs` entry.
+- `schema/extensions/conformance.schema.json`: the pinned BIDS validator's result per dataset version, `passed` (true exactly when there is no error), `counts {error, warning}`, at most 512 `issues` of `{code, sub_code, severity, count}` and `issues_truncated`; never a path, a file name or issue text. Closed everywhere.
+- `extensionsContainer.schema.json`: the three namespaces, managed by `nemar-api` in `ext_metadataQuality`, `ext_annotationQuality` and `ext_conformance`.
+- `neuroschema.quality.check_items(items, level)` (`nemar.quality-item-checks.v1`): the rules across rows that no schema can state, `row_repeated`, `counts_at_record_level`, `with_exceeds_of`, `counts_exceed_of` and `counts_on_unmeasured`.
+- `quality/vectors/quality-verdicts.v1.json` (`nemar.quality-verdicts.v1`, jsonschema's verdicts, replayed by `scripts/ajv/check.ts`) and `quality/vectors/item-checks.v1.json` (`nemar.quality-item-checks.v1`), written by `scripts/generate_quality_vectors.py` (`--check` in the test suite).
+- `docs/quality-axes.md`, the normative text for the states, item results, item checks, levels, provenance and the three namespaces; `examples/dataset-quality-axes.json` and `examples/record-quality-axes.json`.
+
+### Deprecated
+
+- `nemar.processed` and `nemar.hed_annotation` (`"deprecated": true`): nothing writes or reads them, and quality is reported by the `metadataQuality`, `annotationQuality` and `dataQuality` namespaces. They keep their type in 0.7.0 and are removed in 0.8.0.
+
 ## [0.6.1] - 2026-11-26
 
 The sensor vectors at the eegprep commit NEMAR's processing moves to; no schema changes.
