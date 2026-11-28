@@ -1125,7 +1125,14 @@ def test_manager_table_matches_container():
     )
     table = {ns: (manager, collection) for ns, manager, collection in rows}
     assert table == managers
-    for ns in ("dataQuality", "processing", "signalJourney"):
+    for ns in (
+        "dataQuality",
+        "processing",
+        "signalJourney",
+        "metadataQuality",
+        "annotationQuality",
+        "conformance",
+    ):
         assert managers[ns][0] == "nemar-api"
 
 

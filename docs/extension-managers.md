@@ -12,6 +12,9 @@ Each extension namespace in neuroschema maps to a separate MongoDB collection. T
 | signalJourney | nemar-api | `ext_signalJourney` | `dataset` [+ `bids_relpath`] |
 | nemar | nemar-api | `ext_nemar` | `dataset_id` |
 | dataQuality | nemar-api | `ext_dataQuality` | `dataset` [+ `bids_relpath`] |
+| metadataQuality | nemar-api | `ext_metadataQuality` | `dataset` [+ `bids_relpath`] |
+| annotationQuality | nemar-api | `ext_annotationQuality` | `dataset` [+ `bids_relpath`] |
+| conformance | nemar-api | `ext_conformance` | `dataset` |
 | processing | nemar-api | `ext_processing` | `dataset` [+ `bids_relpath`] |
 | rawDetail | nemar-api | `ext_rawDetail` | `dataset` + `bids_relpath` |
 | dataCite | nemar-tools | `ext_dataCite` | `dataset_id` |
@@ -21,7 +24,7 @@ Each extension namespace in neuroschema maps to a separate MongoDB collection. T
 
 Each manager service has write access only to its own extension collection(s):
 
-- **nemar-api** (the NEMAR backend Worker, nemar-cli `backend/`): Writes core documents and manages the nemar, rawDetail, dataCategories, dataQuality, processing and signalJourney extensions
+- **nemar-api** (the NEMAR backend Worker, nemar-cli `backend/`): Writes core documents and manages the nemar, rawDetail, dataCategories, dataQuality, metadataQuality, annotationQuality, conformance, processing and signalJourney extensions
 - **eegdash**: Writes eegdash extension (storage paths, tags, ages)
 - **nemar-tools**: Writes dataCite extension (DOI registration metadata)
 
