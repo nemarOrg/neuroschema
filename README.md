@@ -44,6 +44,9 @@ schema/
     view.schema.json               # View declaration ($defs library)
     checkpointCounts.schema.json   # Recordings passed, failed, skipped, total
     qualityMetric.schema.json      # One metric (value, unit, bounds, producer)
+    qualityState.schema.json       # The eight quality state words
+    qualityItemResult.schema.json  # One element's row in a quality namespace
+    qualityProvenance.schema.json  # The provenance block of a quality record
   extensions/
     extensionsContainer.schema.json  # Namespace registry
     dataCite.schema.json           # DOI registration fields
@@ -52,6 +55,9 @@ schema/
     nemar.schema.json              # NEMAR platform
     signalJourney.schema.json      # Links to signalJourney records, per recipe
     dataQuality.schema.json        # Quality metrics and views, per recipe
+    metadataQuality.schema.json    # Metadata completeness axis, dataset and record level
+    annotationQuality.schema.json  # Annotation axis (events and HED), dataset and record level
+    conformance.schema.json        # BIDS validator summary: codes, severities, counts, versions
     processing.schema.json         # Checkpoint outcomes, per recipe
     rawDetail.schema.json          # Per-channel arrays, BIDS sidecars
   views/
@@ -62,13 +68,17 @@ views/
   registry.json                    # View kinds, transforms, algorithms, formats, reserved dimensions, caps
   montages/                        # Standard montages for nemar.sensor-labels.v1, with PROVENANCE.json
   vectors/                         # Test vectors for the view algorithms, models, preset checks and verdicts
+quality/
+  vectors/                         # Quality verdicts and item-check vectors
 src/neuroschema/
   validate.py                      # The validator and CLI (schemas resolved from schema/, nothing fetched)
   ijson.py                         # The I-JSON reader every JSON text goes through
   records.py                       # The record checks a dataQuality entry's cross-field rules need
+  quality.py                       # The item checks a quality namespace's rows need
   views/                           # Python references: registry, digest, models, presets, sensor maps, activations
 scripts/
   generate_kind_vectors.py         # Writes the generic-kind model, preset-check and verdict vectors
+  generate_quality_vectors.py      # Writes the quality verdict and item-check vectors
   generate_view_vectors.py         # Writes the sensor-field and sensor-layout vectors from eegprep
   generate_ic_activity_vectors.py  # Writes the nemar.ic-activity.v1 vectors from frozen inputs
   generate_montages.py             # Writes views/montages, its PROVENANCE.json and views/vectors/sensor-labels.v1.json from MNE-Python and EEGLAB's sample_locs files
@@ -89,6 +99,7 @@ uv run pytest tests/
 
 # Regenerate or check the vectors (the group vectors holds eegprep, MNE-Python and scipy)
 uv run python scripts/generate_kind_vectors.py --check
+uv run python scripts/generate_quality_vectors.py --check
 uv run --python 3.12 --extra views --group vectors python scripts/generate_ic_activity_vectors.py --check
 
 # Compile the schemas with ajv, as the CI job ajv does
@@ -100,6 +111,7 @@ bun install --frozen-lockfile --cwd scripts/ajv && bun scripts/ajv/check.ts
 - [BIDS Inheritance](docs/inheritance.md) -- how dataset defaults propagate to records
 - [Extension Managers](docs/extension-managers.md) -- MongoDB collection topology and access control
 - [Processing Extensions](docs/processing-extensions.md) -- dataQuality, processing and signalJourney: levels, invariants, checkpoints
+- [Quality Axes](docs/quality-axes.md) -- the quality state words, item results, provenance and the metadataQuality, annotationQuality and conformance namespaces
 - [Quality Views](docs/views.md) -- view declarations, kinds, the renderer rule, data roles, formats and digests
 - [Generic Kinds](docs/views/generic-kinds.md) -- the models a renderer builds for tables, line charts, heatmaps and histograms
 - [Presets](docs/views/presets.md) -- spectrum, component maps, component classes, activations and the signal window, each over a generic kind
