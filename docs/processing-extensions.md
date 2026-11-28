@@ -1,6 +1,6 @@
 # Processing extensions: dataQuality, processing and signalJourney
 
-These three namespaces (neuroschema 0.5.0; record-level views from 0.6.0) carry what the NEMAR backend indexes from its recipe runs.
+These three namespaces (neuroschema 0.5.0; record-level views from 0.6.0; the signal axis members of the dataset summary from 0.8.0) carry what the NEMAR backend indexes from its recipe runs.
 The signalJourney record a run writes stays the source of every step, parameter and metric; these documents are projections of those records, each carrying the SHA-256 of the record it came from.
 The NEMAR backend (`nemar-api`) is the only writer of all three.
 
@@ -55,6 +55,54 @@ Four rules of a recording's `dataQuality` entry compare one value with another, 
 
 A finding refuses the entry: the backend does not store it, and a renderer draws none of its views, since a view or a metric credited to the wrong producer would mislead.
 
+### Summary checks
+
+A dataset recipe summary (`dataQuality` at level `dataset`) has six rules that compare one value with another, so JSON Schema cannot state them;
+a writer checks them before it stores a summary, and a reader before it shows one, after the schema has passed.
+`neuroschema.summary.check_summary(entry)` is the reference (`nemar.summary-checks.v1`):
+it returns each finding as `{word, at}`, `at` a slash path inside the entry,
+the distributions first in key order, then `categorical` in key order, then the `not_processed_counts` rows in order, then `counts/failed` and `counts/skipped`;
+each item's words come in the order of the table.
+A member the summary does not carry is not checked, so a summary written before 0.8.0 passes.
+[`views/vectors/summary-checks.v1.json`](../views/vectors/summary-checks.v1.json) holds the cases every implementation reproduces, and `scripts/generate_kind_vectors.py` writes them.
+
+| Word | Meaning |
+|---|---|
+| `of_below_values` | A distribution whose `n` plus its histogram's `missing` exceeds its `of`: a value or a missing value from a recording the metric does not apply to (`at` = `distributions/<name>/of`). |
+| `of_exceeds_total` | A distribution whose `of` exceeds the run's `counts.total` (`at` = `distributions/<name>/of`). |
+| `categorical_length_mismatch` | A categorical summary whose `counts`, or whose `mean_summed_variance_pct` when not null, has another length than its `categories` (`at` = `categorical/<name>`). |
+| `categorical_n_exceeds_passed` | A categorical summary whose `n` exceeds the run's `counts.passed` (`at` = `categorical/<name>/n`). |
+| `not_processed_counts_row_repeated` | A `not_processed_counts` row whose `status`, `code` and `step` an earlier row has (`at` = `not_processed_counts/<index>`). |
+| `not_processed_counts_differ` | The `not_processed_counts` rows of one status, summed over `count`, differ from `counts.<status>` (`at` = `counts/<status>`). |
+
+A finding refuses the summary: a coverage, a class total or a count that does not add up would put a wrong number on a page.
+A writer may hold stricter rules of its own;
+for example, NEMAR's writer states `of` equal to `counts.total` for every distribution it writes.
+
+## Signal axis members (0.8.0)
+
+0.8.0 adds members a quality surface needs to draw the signal axis (`docs/quality-axes.md`).
+Every one is optional, so a record or summary stored before 0.8.0, which a store never rewrites, stays valid;
+a writer from 0.8.0 on writes them all, and a reader falls back as each row says.
+
+| Member | Where | Meaning | When absent |
+|---|---|---|---|
+| `direction` | `qualityMetric` | `higher_better`, `lower_better` or `none`: whether a larger value is better, a smaller one, or neither. Descriptive, not a threshold. | the reader's own inventory declares the direction |
+| `of` | each `distribution` | recordings the metric applies to in this run, counted before any failed: the coverage denominator, `n` of `of` | `counts.total` |
+| `categorical` | `datasetRecipeSummary` | class totals per categorical metric, keyed by metric name: `classifier` (or null), `categories` (at most 64, printable ASCII), `counts` summed over the recordings, `mean_summed_variance_pct` (or null), `n` recordings summed, `unit` and `description` | no class totals |
+| `step` | each `notProcessed` entry | the recipe step that failed or skipped the recording, or null | no step named |
+| `not_processed_counts` | `datasetRecipeSummary` | every not-processed recording counted by `{status, code, step}`, at most 64 rows, with no cap by path | only the capped `not_processed` listing |
+
+For ICLabel class totals (`nemar-quality:dominantClass`),
+`counts[i]` is the sum over the recordings that passed of the `counts[i]` of each recording's `nemar.ic-classes` view (`content.nemar.ic-classes.v1`),
+the categories are ICLabel's seven in its order (the schema fixes them when `classifier` is `ICLabel`, as the view content does),
+and `mean_summed_variance_pct[i]` is the mean over the `n` recordings of each recording's `summed_variance_pct[i]`:
+a sum of per-recording sums would mean nothing.
+A recording whose classifier did not run is not summed, and `n` says so.
+
+There is no per-checkpoint member in the summary:
+`extensions.processing` already carries each checkpoint's counts for the same run.
+
 ## Checkpoints
 
 The standard checkpoints, in order: `import`, `preprocess`, `ica`, `iclabel`, `quality`, then `stored`, which the backend sets when the derivatives are copied.
@@ -82,12 +130,13 @@ A view's files, their formats and their caps are described in [views.md](views.m
 | `distributions` | same, keyed by metric name, numeric edges; each also states its `unit` and may carry a `description` |
 | (none) | `observed_range`: lowest and highest value per metric observed across recordings (a metric's `bounds` is instead the valid range its producer declares) |
 | `not_processed`, `not_processed_truncated` | same names |
+| (none) | from 0.8.0: `of` on each distribution, `categorical`, `step` on each `not_processed` entry, and `not_processed_counts` ([Signal axis members](#signal-axis-members-080)) |
 
 ## Reusable definitions
 
 Other schemas reference these by path (`../definitions/...`, `../extensions/...`, `../views/...`); in nemar-cli's vendored bundle they become `nsc:/definitions/...`, `nsc:/extensions/...` and `nsc:/views/...`:
 
 - `checkpointCounts.schema.json`: the counts shape nemar-cli's live progress object reuses;
-- `qualityMetric.schema.json`: one metric and its single producer. A plugin manifest declares each metric output with this shape and the producer `plugin`; `recipe` is for a metric a recipe writes into its own records;
+- `qualityMetric.schema.json`: one metric and its single producer, with an optional `direction` from 0.8.0. A plugin manifest declares each metric output with this shape and the producer `plugin`; `recipe` is for a metric a recipe writes into its own records;
 - `view.schema.json#/$defs/view`: one view declaration, which a recipe or plugin writes into its signalJourney record;
 - `dataQuality.schema.json#/$defs/datasetRecipeSummary`: the dataset quality summary the backend projects from a recipe run.
