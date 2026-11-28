@@ -33,6 +33,15 @@
       "$ref": "../definitions/processingTypes.schema.json#/$defs/range",
       "description": "The valid range the producer declares for this value (for example 0 to 100 for a percentage), not a quality threshold and not the range observed across recordings (that is the dataset summary's observed_range)."
     },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "higher_better",
+        "lower_better",
+        "none"
+      ],
+      "description": "Whether a larger value is better, a smaller one, or neither (descriptive). Not a threshold. Optional, so a metric stored before 0.8.0 stays valid; a reader falls back to the direction its own inventory declares for the metric."
+    },
     "plugin": {
       "$ref": "../definitions/processingTypes.schema.json#/$defs/plugin",
       "description": "The plugin that produced this value; the producer of every metric a plugin manifest declares. Exactly one of plugin and recipe."
