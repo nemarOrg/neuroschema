@@ -157,13 +157,13 @@ The schema states that `passed` is true exactly when `counts.error` is 0.
 That the listed issues add up to `counts` compares members with each other, which no schema can state:
 it is the conformance checks (`nemar.quality-conformance-checks.v1`), with the Python reference `neuroschema.quality.check_conformance(document)`.
 A writer runs them before it stores a document and a reader before it shows one, after the schema has passed.
-Each finding is `{word, at}`, the issues in order, then `counts/error`, then `counts/warning`;
+Each finding is `{word, at}`, the issues in order, then `counts/error`, then `counts/warning`, then `issues_truncated`;
 an empty list passes.
 
 | Word | Finding |
 |---|---|
 | `error_issue_when_passed` | an issue of severity `error` in a document whose `passed` is true (`at` = `issues/<index>`) |
-| `issue_counts_mismatch` | the listed issues of one severity, summed over `count`, differ from `counts.<severity>` while `issues_truncated` is 0, or exceed it while issues were left out (`at` = `counts/<severity>`) |
+| `issue_counts_mismatch` | the listed issues of one severity, summed over `count`, differ from `counts.<severity>` while `issues_truncated` is 0, or exceed it while issues were left out (`at` = `counts/<severity>`); or issues were left out and the occurrences the listed issues leave unexplained, summed over both severities, are fewer than `issues_truncated`, though each code left out occurred at least once (`at` = `issues_truncated`) |
 
 ## Conformance privacy
 
