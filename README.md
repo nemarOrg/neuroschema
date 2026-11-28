@@ -78,7 +78,7 @@ src/neuroschema/
   views/                           # Python references: registry, digest, models, presets, sensor maps, activations
 scripts/
   generate_kind_vectors.py         # Writes the generic-kind model, preset-check and verdict vectors
-  generate_quality_vectors.py      # Writes the quality verdict and item-check vectors
+  generate_quality_vectors.py      # Writes the quality verdict, item-check and conformance-check vectors
   generate_view_vectors.py         # Writes the sensor-field and sensor-layout vectors from eegprep
   generate_ic_activity_vectors.py  # Writes the nemar.ic-activity.v1 vectors from frozen inputs
   generate_montages.py             # Writes views/montages, its PROVENANCE.json and views/vectors/sensor-labels.v1.json from MNE-Python and EEGLAB's sample_locs files
