@@ -48,14 +48,17 @@ A `qualityItemResult` (`schema/definitions/qualityItemResult.schema.json`) is on
 | `id` | string | the element's id in the producer's inventory (for NEMAR, `metadata.readme`); neuroschema does not list ids |
 | `state` | `qualityState` | the element's state |
 | `value` | `present`, `placeholder`, `absent` or null | the measured class; `placeholder` is `n/a`, empty or a known sentinel |
-| `with` | integer or null | dataset level: the applicable recordings in the class `value` names; record level: null |
-| `of` | integer or null | dataset level: the applicable recordings; record level: null |
-| `counts` | optional object | dataset level only: `{present, placeholder, absent, unknown}`, all four |
+| `with` | integer or null | dataset level: the applicable recordings in the class `value` names; record level and `withheld`: null |
+| `of` | integer or null | dataset level: the applicable recordings; record level and `withheld`: null |
+| `counts` | optional object | dataset level and `measured` only: `{present, placeholder, absent, unknown}`, all four |
 | `reason` | failure code or null | the state's public code |
 
 The schema states the rules about one row:
 
 - `value` is set exactly when `state` is `measured`;
+- `counts` is carried only when `state` is `measured`;
+- a `withheld` row carries no `value`, `with`, `of` or `counts`,
+  so nothing a rule keeps off the page leaks through a count;
 - `reason` is a code when `state` is `not_applicable`, `not_computable`, `failed`, `unknown` or `withheld`;
   null when `measured` or `not_processed`;
   either for `not_supported` (a datatype word is allowed);
@@ -78,17 +81,20 @@ an empty list passes.
 |---|---|
 | `row_repeated` | a row whose `id` an earlier row has (one row per element, at both levels) |
 | `counts_at_record_level` | a record-level row whose `with` or `of` is not null, or that carries `counts` |
+| `coverage_missing` | a dataset-level `measured` row whose `with` and `of` are both null |
 | `with_exceeds_of` | a dataset-level row whose `with` is greater than `of`, or where one of them is null and the other is not |
 | `counts_exceed_of` | a dataset-level row whose four `counts` sum to more than `of`, or that carries `counts` while `of` is null |
-| `counts_on_unmeasured` | a row that carries `counts` while its state is `not_processed`, `not_supported` or `not_applicable` |
 
 ## Levels
 
 `metadataQuality` and `annotationQuality` have two levels, selected by `level`:
 
 - `dataset`: one document per dataset version; each row counts that version's recordings
-  (`with` of `of` applicable recordings, with optional `counts`), so a dataset-level number always carries its coverage;
-- `record`: one document per recording; each row is that recording's class, with `with`, `of` and `counts` null or absent.
+  (`with` of `of` applicable recordings, with optional `counts`), so a dataset-level number always carries its coverage.
+  A `measured` row states both (`coverage_missing` otherwise);
+  an element counted once per dataset, not per recording, states 1 of 1.
+  An unmeasured row may leave both null;
+- `record`: one document per recording; each row is that recording's class, with `with` and `of` null and no `counts`.
 
 The two shapes are identical in 0.7.0 except `level`.
 `conformance` has a dataset level only.
@@ -143,7 +149,21 @@ Members: `level` (always `dataset`), `provenance` (with `validator` and `bids_sc
 `passed` (true exactly when `counts.error` is 0), `counts {error, warning}`,
 `issues` (at most 512 entries of `{code, sub_code, severity, count}`, severity `error` or `warning`)
 and `issues_truncated` (the issue codes left out past 512).
-The privacy rule is under [Conformance privacy](#conformance-privacy) below.
+The privacy rule and the checks across members are below.
+
+## Conformance checks
+
+The schema states that `passed` is true exactly when `counts.error` is 0.
+That the listed issues add up to `counts` compares members with each other, which no schema can state:
+it is the conformance checks (`nemar.quality-conformance-checks.v1`), with the Python reference `neuroschema.quality.check_conformance(document)`.
+A writer runs them before it stores a document and a reader before it shows one, after the schema has passed.
+Each finding is `{word, at}`, the issues in order, then `counts/error`, then `counts/warning`;
+an empty list passes.
+
+| Word | Finding |
+|---|---|
+| `error_issue_when_passed` | an issue of severity `error` in a document whose `passed` is true (`at` = `issues/<index>`) |
+| `issue_counts_mismatch` | the listed issues of one severity, summed over `count`, differ from `counts.<severity>` while `issues_truncated` is 0, or exceed it while issues were left out (`at` = `counts/<severity>`) |
 
 ## Conformance privacy
 
@@ -161,7 +181,7 @@ Documents that carry them stay valid in 0.7.0.
 
 ## Vectors
 
-`scripts/generate_quality_vectors.py` writes the two files in `quality/vectors/`;
+`scripts/generate_quality_vectors.py` writes the three files in `quality/vectors/`;
 `--check` fails when a committed file differs.
 
 - `quality-verdicts.v1.json` (`nemar.quality-verdicts.v1`): instances of each quality schema with jsonschema's verdict,
@@ -170,3 +190,5 @@ Documents that carry them stay valid in 0.7.0.
   `scripts/ajv/check.ts` replays it with ajv in strict mode.
 - `item-checks.v1.json` (`nemar.quality-item-checks.v1`): item lists with their level and the findings `check_items` gives.
   Every row is schema-valid.
+- `conformance-checks.v1.json` (`nemar.quality-conformance-checks.v1`): conformance documents and the findings `check_conformance` gives.
+  Every document is schema-valid.
