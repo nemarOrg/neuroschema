@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.7.0/schema/extensions/annotationQuality.schema.json",
+  "title": "Annotation Quality Extension",
+  "description": "The annotation axis: events and Hierarchical Event Descriptors (HED), as one row per rung element of the producer's inventory (C0 events present, C1 event codes described, C2 HED declared and present, C3 HED valid), at dataset or record level, with the same shapes as metadataQuality and an optional hed block that names the validator and HED schema versions C3 relied on. How much and how richly a dataset is annotated (C4, C5) is not defined in 0.7.0. docs/quality-axes.md is the normative text. No member says stale: a reader derives it from the provenance against the current dataset and checker versions. Closed at its root and in every $defs entry: a member no schema checks is refused rather than carried along.",
+  "type": "object",
+  "required": [
+    "level",
+    "provenance",
+    "items"
+  ],
+  "properties": {
+    "level": {
+      "type": "string",
+      "enum": [
+        "dataset",
+        "record"
+      ],
+      "description": "Which document this entry belongs to: dataset (the dataset version, rows over its recordings) or record (one recording)."
+    },
+    "provenance": {
+      "$ref": "../definitions/qualityProvenance.schema.json",
+      "description": "What the record was computed from and by."
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "../definitions/qualityItemResult.schema.json"
+      },
+      "description": "One row per element of the producer's inventory (at most 256), each a qualityItemResult; the item checks (nemar.quality-item-checks.v1) hold the rules across rows."
+    },
+    "hed": {
+      "type": "object",
+      "description": "Provenance of the Hierarchical Event Descriptors (HED) validity rung (C3): the HED validator's version and the HED schema versions the dataset declares.",
+      "required": [
+        "validator_version",
+        "schema_versions"
+      ],
+      "properties": {
+        "validator_version": {
+          "anyOf": [
+            {
+              "$ref": "../definitions/processingTypes.schema.json#/$defs/version"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Version of the HED validator; null when it did not run."
+        },
+        "schema_versions": {
+          "type": "array",
+          "maxItems": 16,
+          "description": "The HED schema versions the dataset declares (for example 8.3.0 or sc:1.0.0), at most 16.",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,64}$(?!\n)"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "const": "dataset"
+          }
+        },
+        "required": [
+          "level"
+        ]
+      },
+      "then": {
+        "$ref": "../extensions/annotationQuality.schema.json#/$defs/dataset"
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "const": "record"
+          }
+        },
+        "required": [
+          "level"
+        ]
+      },
+      "then": {
+        "$ref": "../extensions/annotationQuality.schema.json#/$defs/record"
+      }
+    }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "dataset": {
+      "type": "object",
+      "description": "Dataset-level shape.",
+      "required": [
+        "level",
+        "provenance",
+        "items"
+      ],
+      "properties": {
+        "level": {
+          "const": "dataset"
+        },
+        "provenance": {
+          "description": "What the record was computed from and by; item_set_version is a string here.",
+          "allOf": [
+            {
+              "$ref": "../definitions/qualityProvenance.schema.json"
+            },
+            {
+              "type": "object",
+              "required": [
+                "item_set_version"
+              ],
+              "properties": {
+                "item_set_version": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "../definitions/qualityItemResult.schema.json"
+          },
+          "description": "One row per element of the producer's inventory (at most 256), each a qualityItemResult; the item checks (nemar.quality-item-checks.v1) hold the rules across rows."
+        },
+        "hed": {
+          "type": "object",
+          "description": "Provenance of the Hierarchical Event Descriptors (HED) validity rung (C3): the HED validator's version and the HED schema versions the dataset declares.",
+          "required": [
+            "validator_version",
+            "schema_versions"
+          ],
+          "properties": {
+            "validator_version": {
+              "anyOf": [
+                {
+                  "$ref": "../definitions/processingTypes.schema.json#/$defs/version"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Version of the HED validator; null when it did not run."
+            },
+            "schema_versions": {
+              "type": "array",
+              "maxItems": 16,
+              "description": "The HED schema versions the dataset declares (for example 8.3.0 or sc:1.0.0), at most 16.",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]{1,64}$(?!\n)"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "record": {
+      "type": "object",
+      "description": "Record-level shape.",
+      "required": [
+        "level",
+        "provenance",
+        "items"
+      ],
+      "properties": {
+        "level": {
+          "const": "record"
+        },
+        "provenance": {
+          "description": "What the record was computed from and by; item_set_version is a string here.",
+          "allOf": [
+            {
+              "$ref": "../definitions/qualityProvenance.schema.json"
+            },
+            {
+              "type": "object",
+              "required": [
+                "item_set_version"
+              ],
+              "properties": {
+                "item_set_version": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "../definitions/qualityItemResult.schema.json"
+          },
+          "description": "One row per element of the producer's inventory (at most 256), each a qualityItemResult; the item checks (nemar.quality-item-checks.v1) hold the rules across rows."
+        },
+        "hed": {
+          "type": "object",
+          "description": "Provenance of the Hierarchical Event Descriptors (HED) validity rung (C3): the HED validator's version and the HED schema versions the dataset declares.",
+          "required": [
+            "validator_version",
+            "schema_versions"
+          ],
+          "properties": {
+            "validator_version": {
+              "anyOf": [
+                {
+                  "$ref": "../definitions/processingTypes.schema.json#/$defs/version"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Version of the HED validator; null when it did not run."
+            },
+            "schema_versions": {
+              "type": "array",
+              "maxItems": 16,
+              "description": "The HED schema versions the dataset declares (for example 8.3.0 or sc:1.0.0), at most 16.",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]{1,64}$(?!\n)"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

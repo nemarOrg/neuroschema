@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.7.0/schema/extensions/conformance.schema.json",
+  "title": "Conformance Extension",
+  "description": "A summary of the pinned BIDS validator's result for one dataset version: whether it passed, how many errors and warnings it reported, and each issue code with its severity and count, with the validator and BIDS schema versions. Dataset level only. A precondition line shown above the quality axes, not an axis. No member carries a path, a file name or issue text: codes, severities, counts and versions only (docs/quality-axes.md, Conformance). No member says stale: a reader derives it from the provenance against the current dataset and checker versions. Closed at its root and in every $defs entry: a member no schema checks is refused rather than carried along.",
+  "type": "object",
+  "required": [
+    "level",
+    "provenance",
+    "passed",
+    "counts",
+    "issues",
+    "issues_truncated"
+  ],
+  "properties": {
+    "level": {
+      "const": "dataset",
+      "description": "Always dataset: conformance has no record level."
+    },
+    "provenance": {
+      "description": "What the record was computed from and by; validator and bids_schema_version are set here.",
+      "allOf": [
+        {
+          "$ref": "../definitions/qualityProvenance.schema.json"
+        },
+        {
+          "type": "object",
+          "required": [
+            "validator",
+            "bids_schema_version"
+          ],
+          "properties": {
+            "validator": {
+              "type": "object"
+            },
+            "bids_schema_version": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "passed": {
+      "type": "boolean",
+      "description": "True exactly when the validator reported no error-severity issue (counts.error is 0)."
+    },
+    "counts": {
+      "type": "object",
+      "description": "Issues the validator reported, by severity, over every occurrence.",
+      "required": [
+        "error",
+        "warning"
+      ],
+      "properties": {
+        "error": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Error-severity issues."
+        },
+        "warning": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Warning-severity issues."
+        }
+      },
+      "additionalProperties": false
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "$ref": "../extensions/conformance.schema.json#/$defs/issue"
+      },
+      "description": "Each issue code with its severity and count, at most 512."
+    },
+    "issues_truncated": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Issue codes left out of issues past its 512 entries; 0 when none."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "const": 0
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "required": [
+          "counts"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "passed": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "error"
+            ]
+          }
+        },
+        "required": [
+          "counts"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "passed": {
+            "const": false
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "issue": {
+      "type": "object",
+      "description": "One validator issue code, its severity and how many times it occurred; never a path, a file name or the issue's text.",
+      "required": [
+        "code",
+        "sub_code",
+        "severity",
+        "count"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{0,95}$(?!\n)",
+          "description": "The validator's issue code (for example SIDECAR_KEY_RECOMMENDED)."
+        },
+        "sub_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,95}$(?!\n)",
+          "description": "The validator's sub-code (for a schema rule, the key it names); null when none."
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "description": "The issue's severity."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "How many times the validator reported this code and sub-code."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.7.0/schema/definitions/qualityState.schema.json",
+  "title": "Quality State",
+  "description": "The state of one quality element of a dataset version or recording, exactly one of eight words: measured (the checker ran on this version and produced a value); not_applicable (a declared rule says the element does not apply to this modality or design); not_supported (no checker exists for this modality, and nothing is pending); not_processed (a checker exists and has not run on this version); not_computable (the checker ran and a declared prerequisite was missing); failed (the checker ran and failed, with its public code); unknown (the checker could not decide); withheld (a value exists and a named rule keeps it off the page). There is no stale, partial or in-progress state: stale is derived on read from a record's provenance (computed on an older dataset version or by an older checker) and is never stored; partial is measured with coverage below the applicable count; in-progress is not a public state. docs/quality-axes.md is the normative text.",
+  "type": "string",
+  "enum": [
+    "measured",
+    "not_applicable",
+    "not_supported",
+    "not_processed",
+    "not_computable",
+    "failed",
+    "unknown",
+    "withheld"
+  ]
+}

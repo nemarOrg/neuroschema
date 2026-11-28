@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.6.1/schema/extensions/extensionsContainer.schema.json",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.7.0/schema/extensions/extensionsContainer.schema.json",
   "title": "Extensions Container",
   "description": "Container for domain-specific extensions using reserved namespaces. Each project or domain gets its own namespace. Adding new top-level namespaces requires a MINOR schema version bump. Follows the pattern established by signalJourney's extension system.",
   "type": "object",
@@ -20,6 +20,18 @@
     "dataQuality": {
       "description": "Namespace for quality results (metrics and views) projected from the signalJourney records of NEMAR recipe runs, per recording and per dataset.",
       "$ref": "../extensions/dataQuality.schema.json"
+    },
+    "metadataQuality": {
+      "description": "Namespace for the metadata completeness axis: one row per element of the producer's item set, per dataset version and per recording.",
+      "$ref": "../extensions/metadataQuality.schema.json"
+    },
+    "annotationQuality": {
+      "description": "Namespace for the annotation axis: events and HED rungs C0 to C3, per dataset version and per recording.",
+      "$ref": "../extensions/annotationQuality.schema.json"
+    },
+    "conformance": {
+      "description": "Namespace for the pinned BIDS validator's result per dataset version: codes, severities, counts and versions, never paths or issue text.",
+      "$ref": "../extensions/conformance.schema.json"
     },
     "processing": {
       "description": "Namespace for checkpoint outcomes of NEMAR recipe runs (per recording and per dataset).",
@@ -59,6 +71,18 @@
     "dataQuality": {
       "manager": "nemar-api",
       "collection": "ext_dataQuality"
+    },
+    "metadataQuality": {
+      "manager": "nemar-api",
+      "collection": "ext_metadataQuality"
+    },
+    "annotationQuality": {
+      "manager": "nemar-api",
+      "collection": "ext_annotationQuality"
+    },
+    "conformance": {
+      "manager": "nemar-api",
+      "collection": "ext_conformance"
     },
     "processing": {
       "manager": "nemar-api",

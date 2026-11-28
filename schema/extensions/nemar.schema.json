@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.6.1/schema/extensions/nemar.schema.json",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.7.0/schema/extensions/nemar.schema.json",
   "title": "NEMAR Extension",
   "description": "NEMAR-specific properties that extend the core schema. Includes fields from the NEMAR API and nemar.json that are not part of the universal core.",
   "type": "object",
@@ -38,11 +38,13 @@
     },
     "processed": {
       "type": ["boolean", "null"],
-      "description": "Whether NEMAR has processed this dataset."
+      "deprecated": true,
+      "description": "Deprecated in 0.7.0 and removed in 0.8.0: nothing writes or reads it; quality is reported by the metadataQuality, annotationQuality and dataQuality namespaces. Was: whether NEMAR has processed this dataset."
     },
     "hed_annotation": {
       "type": ["boolean", "null"],
-      "description": "Whether the dataset has HED annotations (from NEMAR processing)."
+      "deprecated": true,
+      "description": "Deprecated in 0.7.0 and removed in 0.8.0: nothing writes or reads it; quality is reported by the metadataQuality, annotationQuality and dataQuality namespaces. Was: whether the dataset has HED annotations (from NEMAR processing)."
     },
     "citation_count": {
       "type": ["integer", "null"],
