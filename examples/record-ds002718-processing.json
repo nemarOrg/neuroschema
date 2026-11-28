@@ -82,6 +82,7 @@
                 "min": 0,
                 "max": 100
               },
+              "direction": "higher_better",
               "recipe": {
                 "name": "nemar-floor",
                 "version": "1.0.0-b1"
@@ -95,6 +96,7 @@
                 "min": 0,
                 "max": 100
               },
+              "direction": "higher_better",
               "recipe": {
                 "name": "nemar-floor",
                 "version": "1.0.0-b1"
@@ -104,6 +106,7 @@
               "value": 14.2,
               "unit": "dB",
               "description": "Line-noise magnitude at the power-line frequency before line-noise removal.",
+              "direction": "lower_better",
               "recipe": {
                 "name": "nemar-floor",
                 "version": "1.0.0-b1"
@@ -113,6 +116,7 @@
               "value": 2.8,
               "unit": "dB",
               "description": "Line-noise magnitude at the power-line frequency after line-noise removal.",
+              "direction": "lower_better",
               "recipe": {
                 "name": "nemar-floor",
                 "version": "1.0.0-b1"
