@@ -412,7 +412,10 @@ def test_an_error_issue_with_passed_true_is_refused():
         (6, 0, ["counts/warning"]),
         (4, 0, ["counts/warning"]),
         (9, 2, []),
-        (4, 2, ["counts/warning"]),
+        (7, 2, []),
+        (5, 1, ["issues_truncated"]),
+        (7, 3, ["issues_truncated"]),
+        (4, 2, ["counts/warning", "issues_truncated"]),
     ],
 )
 def test_issues_add_up_to_counts(warning, truncated, findings):
