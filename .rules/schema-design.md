@@ -16,11 +16,13 @@
 
 ## Extension Guidelines
 
-- Extensions MUST define `"additionalProperties": true` to allow forward compatibility, except `dataQuality`, which is closed at its root and in every `$defs` entry: it carries the views a browser draws, so a member no schema checks is refused rather than carried along (`test_data_quality_is_closed_everywhere`).
+- Extensions MUST define `"additionalProperties": true` to allow forward compatibility, except the closed namespaces `dataQuality`, `metadataQuality`, `annotationQuality` and `conformance`, each closed at its root and in every `$defs` entry.
+  `dataQuality` carries the views a browser draws, and the three quality namespaces carry the states a quality page shows, so a member no schema checks is refused rather than carried along.
+  `test_data_quality_is_closed_everywhere` (in `tests/test_processing_extensions.py`) holds `dataQuality`, and `test_each_namespace_is_closed_everywhere` (in `tests/test_quality_namespaces.py`) holds the other three.
 - Extension schemas live in `schema/extensions/`.
 - Every schema file's `$id` is the absolute URI `https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.6.1/schema/` plus its path under `schema/` (`neuroschema.validate.SCHEMA_BASE`), so a relative `$ref` resolves by RFC 3986 in every engine, ajv included. The `$id` is an identifier: the validator loads every file from `schema/` and never fetches one.
 - Extensions can reference definitions from `schema/definitions/`.
-- Objects nested inside an extension may be closed (`additionalProperties: false`); only the namespace root must stay open (`dataQuality` aside).
+- Objects nested inside an extension may be closed (`additionalProperties: false`); only the namespace root must stay open (the closed namespaces aside).
 - Never declare `$id` below a file's root: vendoring rewrites only root `$id`s, and the validator's store maps only root `$id`s.
 - Write every `$ref` below the root schema with its folder (`../definitions/x.schema.json`, `../extensions/x.schema.json`, `../core/x.schema.json`), including a ref into the same file (`../extensions/processing.schema.json#/$defs/x`, not `#/$defs/x`). jsonschema's legacy `RefResolver` pushes a resolution scope for every schema with an `$id` it enters and never pops it, so a bare or fragment-only ref can resolve against the wrong file; a folder-qualified ref resolves the same from any subfolder. `tests/test_processing_extensions.py` enforces this.
 - In every schema file, end every anchored pattern with `$(?!\n)`, not a bare `$`: Python's `re` lets `$` match before a final newline, so `"x\n"` would pass here and fail in ajv. The lookahead closes that gap in both engines. `test_anchored_patterns_close_the_newline_gap` holds every schema to it, the core and the root included, with no exceptions (the four older patterns of nemarOrg/neuroschema#20 were fixed in 0.6.0).

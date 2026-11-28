@@ -51,8 +51,9 @@ bun install --frozen-lockfile --cwd scripts/ajv && bun scripts/ajv/check.ts
 ## Key Files
 - `schema/neuroschema.schema.json` - Root schema definition
 - `schema/core/` - Core field definitions (dataset + record level)
-- `schema/definitions/` - Shared type definitions (demographics, BIDS entities, person, inheritable signal properties, processing types, checkpoint counts, quality metric, etc.)
-- `schema/extensions/` - Extension namespace definitions (dataCite, dataCategories, eegdash, nemar, signalJourney, dataQuality, processing, rawDetail)
+- `schema/definitions/` - Shared type definitions (demographics, BIDS entities, person, inheritable signal properties, processing types, checkpoint counts, quality metric, quality state, item result and provenance, etc.)
+- `schema/extensions/` - Extension namespace definitions (dataCite, dataCategories, eegdash, nemar, signalJourney, dataQuality, metadataQuality, annotationQuality, conformance, processing, rawDetail)
+- `docs/quality-axes.md` - Quality state words, item results, provenance, the three quality namespaces; vectors in `quality/vectors/` (`scripts/generate_quality_vectors.py`)
 - `examples/` - Example JSON documents and API responses
 - `docs/` - Adapter mappings, inheritance rules, extension topology, processing extensions (`docs/processing-extensions.md`)
 

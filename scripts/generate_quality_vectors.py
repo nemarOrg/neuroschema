@@ -3,12 +3,14 @@
 Writes ``quality/vectors/quality-verdicts.v1.json`` (each instance's verdict,
 from jsonschema, on the binary64 reading JSON.parse gives) and
 ``quality/vectors/item-checks.v1.json`` (each item list's findings, from the
-Python reference ``neuroschema.quality.check_items``). ``docs/quality-axes.md``
+Python reference ``neuroschema.quality.check_items``) and
+``quality/vectors/conformance-checks.v1.json`` (each conformance document's
+findings, from ``neuroschema.quality.check_conformance``). ``docs/quality-axes.md``
 says how an implementation replays them.
 
 Usage::
 
-    uv run python scripts/generate_quality_vectors.py           # write both files
+    uv run python scripts/generate_quality_vectors.py           # write the files
     uv run python scripts/generate_quality_vectors.py --check   # fail if any differs
 """
 
@@ -20,13 +22,19 @@ import json
 import sys
 from pathlib import Path
 
-from neuroschema.quality import ITEM_CHECKS_FORMAT, check_items
+from neuroschema.quality import (
+    CONFORMANCE_CHECKS_FORMAT,
+    ITEM_CHECKS_FORMAT,
+    check_conformance,
+    check_items,
+)
 from neuroschema.views.models import schema_validator
 
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS = ROOT / "quality" / "vectors"
 VERDICTS_PATH = VECTORS / "quality-verdicts.v1.json"
 ITEM_CHECKS_PATH = VECTORS / "item-checks.v1.json"
+CONFORMANCE_CHECKS_PATH = VECTORS / "conformance-checks.v1.json"
 VERDICTS_FORMAT = "nemar.quality-verdicts.v1"
 SPEC = "docs/quality-axes.md"
 SAFE = 2**53 - 1
@@ -34,6 +42,11 @@ SAFE = 2**53 - 1
 STATE = "definitions/qualityState.schema.json"
 ITEM = "definitions/qualityItemResult.schema.json"
 PROVENANCE = "definitions/qualityProvenance.schema.json"
+METADATA = "extensions/metadataQuality.schema.json"
+ANNOTATION = "extensions/annotationQuality.schema.json"
+CONFORMANCE = "extensions/conformance.schema.json"
+DATASET_EXAMPLE = ROOT / "examples" / "dataset-quality-axes.json"
+RECORD_EXAMPLE = ROOT / "examples" / "record-quality-axes.json"
 NEEDS_REASON = ("not_applicable", "not_computable", "failed", "unknown", "withheld")
 
 
@@ -362,8 +375,151 @@ def provenance_verdicts() -> list[tuple]:
     ]
 
 
+def _example(path: Path, ns: str, **changes) -> dict:
+    """The example's entry for one namespace, with members replaced."""
+    entry = json.loads(path.read_text(encoding="utf-8"))["extensions"][ns]
+    return copy.deepcopy(entry) | changes
+
+
+def _edited(entry: dict, path: str, value) -> dict:
+    """The entry with the member at a slash path replaced."""
+    out = copy.deepcopy(entry)
+    *parents, last = path.split("/")
+    node = out
+    for part in parents:
+        node = node[int(part)] if isinstance(node, list) else node[part]
+    if isinstance(node, list):
+        node[int(last)] = value
+    else:
+        node[last] = value
+    return out
+
+
+def namespace_verdicts() -> list[tuple]:
+    metadata = _example(DATASET_EXAMPLE, "metadataQuality")
+    annotation = _example(DATASET_EXAMPLE, "annotationQuality")
+    conformance = _example(DATASET_EXAMPLE, "conformance")
+    row = metadata["items"][0]
+    rows = [row | {"id": f"metadata.item{i}"} for i in range(257)]
+    issue = conformance["issues"][0]
+    return [
+        (METADATA, "metadata_dataset", "The example's dataset entry.", metadata),
+        (
+            METADATA,
+            "metadata_record",
+            "The example's record entry.",
+            _example(RECORD_EXAMPLE, "metadataQuality"),
+        ),
+        (
+            METADATA,
+            "metadata_record_dataset_shape",
+            "level record with the dataset shape: identical in 0.7.0.",
+            metadata | {"level": "record"},
+        ),
+        (
+            METADATA,
+            "metadata_unknown_level",
+            "A level that is neither.",
+            metadata | {"level": "recording"},
+        ),
+        (
+            METADATA,
+            "metadata_stray_member",
+            "A member beside the three.",
+            metadata | {"score": 0.9},
+        ),
+        (
+            METADATA,
+            "metadata_item_set_null",
+            "item_set_version null.",
+            _edited(metadata, "provenance/item_set_version", None),
+        ),
+        (METADATA, "metadata_items_257", "257 rows.", metadata | {"items": rows}),
+        (METADATA, "metadata_items_256", "256 rows.", metadata | {"items": rows[:256]}),
+        (
+            METADATA,
+            "metadata_hed",
+            "A hed block, which is annotationQuality's.",
+            metadata | {"hed": annotation["hed"]},
+        ),
+        (ANNOTATION, "annotation_dataset", "The example's dataset entry.", annotation),
+        (
+            ANNOTATION,
+            "annotation_record",
+            "The example's record entry.",
+            _example(RECORD_EXAMPLE, "annotationQuality"),
+        ),
+        (
+            ANNOTATION,
+            "annotation_hed_versions",
+            "A hed block with two schemas.",
+            annotation
+            | {
+                "hed": {
+                    "validator_version": "0.6.0",
+                    "schema_versions": ["8.3.0", "sc:1.0.0"],
+                }
+            },
+        ),
+        (
+            ANNOTATION,
+            "annotation_hed_17",
+            "17 HED schema versions.",
+            _edited(annotation, "hed/schema_versions", [f"8.{i}.0" for i in range(17)]),
+        ),
+        (CONFORMANCE, "conformance", "The example's entry.", conformance),
+        (
+            CONFORMANCE,
+            "conformance_failed",
+            "Errors and passed false.",
+            conformance | {"passed": False, "counts": {"error": 2, "warning": 5}},
+        ),
+        (
+            CONFORMANCE,
+            "conformance_passed_with_errors",
+            "Errors and passed true.",
+            conformance | {"counts": {"error": 2, "warning": 5}},
+        ),
+        (
+            CONFORMANCE,
+            "conformance_issue_path",
+            "An issue with a path.",
+            _edited(conformance, "issues/0", issue | {"path": "sub-01/eeg"}),
+        ),
+        (
+            CONFORMANCE,
+            "conformance_issue_message",
+            "An issue with its text.",
+            _edited(conformance, "issues/0", issue | {"message": "text"}),
+        ),
+        (
+            CONFORMANCE,
+            "conformance_severity_info",
+            "Severity info.",
+            _edited(conformance, "issues/0/severity", "info"),
+        ),
+        (
+            CONFORMANCE,
+            "conformance_level_record",
+            "level record.",
+            conformance | {"level": "record"},
+        ),
+        (
+            CONFORMANCE,
+            "conformance_no_validator",
+            "provenance.validator null.",
+            _edited(conformance, "provenance/validator", None),
+        ),
+    ]
+
+
 def verdict_cases() -> list[tuple]:
-    return [*state_verdicts(), *item_verdicts(), *provenance_verdicts()]
+    return [
+        *state_verdicts(),
+        *item_verdicts(),
+        *provenance_verdicts(),
+        *namespace_verdicts(),
+    ]
 
 
 def _errors(validator, instance) -> list[list[str]]:
@@ -543,11 +699,88 @@ def item_checks() -> dict:
     }
 
 
+def conformance_check_cases() -> list[tuple]:
+    base = _example(DATASET_EXAMPLE, "conformance")
+    warning = base["issues"][0]
+    error = warning | {"code": "JSON_INVALID", "sub_code": None, "severity": "error"}
+    failed = base | {
+        "passed": False,
+        "counts": {"error": 2, "warning": 5},
+        "issues": [error | {"count": 2}, *base["issues"]],
+    }
+    return [
+        ("example", "The example: 0 errors, 5 warnings over two codes.", base),
+        ("failed", "Two errors listed and counted, passed false.", failed),
+        (
+            "finding_error_issue_when_passed",
+            "An error issue in a document that says it passed, with counts.error 0: "
+            "the issue, then the error count it does not add up to.",
+            base | {"issues": [*base["issues"], error | {"count": 1}]},
+        ),
+        (
+            "finding_issue_counts_mismatch",
+            "Listed warnings sum to 5, counts.warning says 6, nothing left out.",
+            base | {"counts": {"error": 0, "warning": 6}},
+        ),
+        (
+            "truncated_under",
+            "Issues left out: listed warnings (5) under counts.warning (9) pass.",
+            base | {"counts": {"error": 0, "warning": 9}, "issues_truncated": 3},
+        ),
+        (
+            "truncated_equal_counts",
+            "Issues left out, yet the listed issues already explain every count: "
+            "a code left out occurred at least once, so this cannot happen.",
+            base | {"issues_truncated": 1},
+        ),
+        (
+            "truncated_room_short",
+            "Three codes left out, but the counts leave room for two occurrences.",
+            base | {"counts": {"error": 0, "warning": 7}, "issues_truncated": 3},
+        ),
+        (
+            "truncated_room_exact",
+            "Two codes left out and room for exactly two occurrences.",
+            base | {"counts": {"error": 0, "warning": 7}, "issues_truncated": 2},
+        ),
+        (
+            "truncated_over",
+            "Issues left out, yet listed warnings (5) exceed counts.warning (4).",
+            base | {"counts": {"error": 0, "warning": 4}, "issues_truncated": 1},
+        ),
+    ]
+
+
+def conformance_checks() -> dict:
+    return {
+        "format": CONFORMANCE_CHECKS_FORMAT,
+        "spec": SPEC,
+        "description": (
+            "The rule of a conformance document that JSON Schema cannot state: "
+            "its issues add up to its counts. For each case, run the conformance "
+            "checks on document and compare the findings: each {word, at}, the "
+            "issues in order, then counts/error, then counts/warning, then "
+            "issues_truncated; an empty "
+            "list passes. Every document is schema-valid."
+        ),
+        "cases": [
+            {
+                "name": name,
+                "covers": covers,
+                "document": document,
+                "findings": check_conformance(document),
+            }
+            for name, covers, document in conformance_check_cases()
+        ],
+    }
+
+
 def render() -> dict[Path, str]:
     """The text of each vectors file."""
     return {
         VERDICTS_PATH: json.dumps(verdicts(), indent=2) + "\n",
         ITEM_CHECKS_PATH: json.dumps(item_checks(), indent=2) + "\n",
+        CONFORMANCE_CHECKS_PATH: json.dumps(conformance_checks(), indent=2) + "\n",
     }
 
 

@@ -38,11 +38,13 @@
     },
     "processed": {
       "type": ["boolean", "null"],
-      "description": "Whether NEMAR has processed this dataset."
+      "deprecated": true,
+      "description": "Deprecated in 0.7.0 and removed in 0.8.0: nothing writes or reads it; quality is reported by the metadataQuality, annotationQuality and dataQuality namespaces. Was: whether NEMAR has processed this dataset."
     },
     "hed_annotation": {
       "type": ["boolean", "null"],
-      "description": "Whether the dataset has HED annotations (from NEMAR processing)."
+      "deprecated": true,
+      "description": "Deprecated in 0.7.0 and removed in 0.8.0: nothing writes or reads it; quality is reported by the metadataQuality, annotationQuality and dataQuality namespaces. Was: whether the dataset has HED annotations (from NEMAR processing)."
     },
     "citation_count": {
       "type": ["integer", "null"],
