@@ -34,6 +34,11 @@ SAFE = 2**53 - 1
 STATE = "definitions/qualityState.schema.json"
 ITEM = "definitions/qualityItemResult.schema.json"
 PROVENANCE = "definitions/qualityProvenance.schema.json"
+METADATA = "extensions/metadataQuality.schema.json"
+ANNOTATION = "extensions/annotationQuality.schema.json"
+CONFORMANCE = "extensions/conformance.schema.json"
+DATASET_EXAMPLE = ROOT / "examples" / "dataset-quality-axes.json"
+RECORD_EXAMPLE = ROOT / "examples" / "record-quality-axes.json"
 NEEDS_REASON = ("not_applicable", "not_computable", "failed", "unknown", "withheld")
 
 
@@ -309,8 +314,151 @@ def provenance_verdicts() -> list[tuple]:
     ]
 
 
+def _example(path: Path, ns: str, **changes) -> dict:
+    """The example's entry for one namespace, with members replaced."""
+    entry = json.loads(path.read_text(encoding="utf-8"))["extensions"][ns]
+    return copy.deepcopy(entry) | changes
+
+
+def _edited(entry: dict, path: str, value) -> dict:
+    """The entry with the member at a slash path replaced."""
+    out = copy.deepcopy(entry)
+    *parents, last = path.split("/")
+    node = out
+    for part in parents:
+        node = node[int(part)] if isinstance(node, list) else node[part]
+    if isinstance(node, list):
+        node[int(last)] = value
+    else:
+        node[last] = value
+    return out
+
+
+def namespace_verdicts() -> list[tuple]:
+    metadata = _example(DATASET_EXAMPLE, "metadataQuality")
+    annotation = _example(DATASET_EXAMPLE, "annotationQuality")
+    conformance = _example(DATASET_EXAMPLE, "conformance")
+    row = metadata["items"][0]
+    rows = [row | {"id": f"metadata.item{i}"} for i in range(257)]
+    issue = conformance["issues"][0]
+    return [
+        (METADATA, "metadata_dataset", "The example's dataset entry.", metadata),
+        (
+            METADATA,
+            "metadata_record",
+            "The example's record entry.",
+            _example(RECORD_EXAMPLE, "metadataQuality"),
+        ),
+        (
+            METADATA,
+            "metadata_record_dataset_shape",
+            "level record with the dataset shape: identical in 0.7.0.",
+            metadata | {"level": "record"},
+        ),
+        (
+            METADATA,
+            "metadata_unknown_level",
+            "A level that is neither.",
+            metadata | {"level": "recording"},
+        ),
+        (
+            METADATA,
+            "metadata_stray_member",
+            "A member beside the three.",
+            metadata | {"score": 0.9},
+        ),
+        (
+            METADATA,
+            "metadata_item_set_null",
+            "item_set_version null.",
+            _edited(metadata, "provenance/item_set_version", None),
+        ),
+        (METADATA, "metadata_items_257", "257 rows.", metadata | {"items": rows}),
+        (METADATA, "metadata_items_256", "256 rows.", metadata | {"items": rows[:256]}),
+        (
+            METADATA,
+            "metadata_hed",
+            "A hed block, which is annotationQuality's.",
+            metadata | {"hed": annotation["hed"]},
+        ),
+        (ANNOTATION, "annotation_dataset", "The example's dataset entry.", annotation),
+        (
+            ANNOTATION,
+            "annotation_record",
+            "The example's record entry.",
+            _example(RECORD_EXAMPLE, "annotationQuality"),
+        ),
+        (
+            ANNOTATION,
+            "annotation_hed_versions",
+            "A hed block with two schemas.",
+            annotation
+            | {
+                "hed": {
+                    "validator_version": "0.6.0",
+                    "schema_versions": ["8.3.0", "sc:1.0.0"],
+                }
+            },
+        ),
+        (
+            ANNOTATION,
+            "annotation_hed_17",
+            "17 HED schema versions.",
+            _edited(annotation, "hed/schema_versions", [f"8.{i}.0" for i in range(17)]),
+        ),
+        (CONFORMANCE, "conformance", "The example's entry.", conformance),
+        (
+            CONFORMANCE,
+            "conformance_failed",
+            "Errors and passed false.",
+            conformance | {"passed": False, "counts": {"error": 2, "warning": 5}},
+        ),
+        (
+            CONFORMANCE,
+            "conformance_passed_with_errors",
+            "Errors and passed true.",
+            conformance | {"counts": {"error": 2, "warning": 5}},
+        ),
+        (
+            CONFORMANCE,
+            "conformance_issue_path",
+            "An issue with a path.",
+            _edited(conformance, "issues/0", issue | {"path": "sub-01/eeg"}),
+        ),
+        (
+            CONFORMANCE,
+            "conformance_issue_message",
+            "An issue with its text.",
+            _edited(conformance, "issues/0", issue | {"message": "text"}),
+        ),
+        (
+            CONFORMANCE,
+            "conformance_severity_info",
+            "Severity info.",
+            _edited(conformance, "issues/0/severity", "info"),
+        ),
+        (
+            CONFORMANCE,
+            "conformance_level_record",
+            "level record.",
+            conformance | {"level": "record"},
+        ),
+        (
+            CONFORMANCE,
+            "conformance_no_validator",
+            "provenance.validator null.",
+            _edited(conformance, "provenance/validator", None),
+        ),
+    ]
+
+
 def verdict_cases() -> list[tuple]:
-    return [*state_verdicts(), *item_verdicts(), *provenance_verdicts()]
+    return [
+        *state_verdicts(),
+        *item_verdicts(),
+        *provenance_verdicts(),
+        *namespace_verdicts(),
+    ]
 
 
 def _errors(validator, instance) -> list[list[str]]:
