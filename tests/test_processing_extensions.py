@@ -125,6 +125,24 @@ class TestQualityMetric:
         doc["plugin"]["version"] = "1 0"
         assert errors_for(METRIC, doc) == {("pattern", "plugin/version")}
 
+    @pytest.mark.parametrize("word", ["higher_better", "lower_better", "none"])
+    def test_direction_words(self, word):
+        """0.8.0: whether a larger value is better, a smaller one, or neither."""
+        assert errors_for(METRIC, self.valid() | {"direction": word}) == set()
+
+    @pytest.mark.parametrize("word", ["up", "Higher_better", None, ""])
+    def test_direction_outside_the_words(self, word):
+        assert errors_for(METRIC, self.valid() | {"direction": word}) == {
+            ("enum", "direction")
+        }
+
+    def test_direction_is_optional(self):
+        """Stored metrics written before 0.8.0 carry none, and stay valid."""
+        assert "direction" not in self.valid()
+        schema = json.loads(METRIC.read_text(encoding="utf-8"))
+        assert "direction" not in schema["required"]
+        assert "Not a threshold." in schema["properties"]["direction"]["description"]
+
 
 # ── Schema graph: every $id is absolute and every $ref resolves ────────────
 
@@ -330,6 +348,38 @@ def dq_dataset():
             }
         },
     }
+
+
+ICLABEL = ["Brain", "Muscle", "Eye", "Heart", "Line Noise", "Channel Noise", "Other"]
+CLASSES = "nemar-quality:dominantClass"
+
+
+def class_totals():
+    """ICLabel class totals over 16 recordings (0.8.0 categoricalSummary)."""
+    return {
+        "classifier": "ICLabel",
+        "categories": list(ICLABEL),
+        "counts": [310, 120, 64, 8, 22, 41, 435],
+        "mean_summed_variance_pct": [61.5, 14.2, 9.8, 0.7, 1.9, 3.1, 8.8],
+        "n": 16,
+        "unit": "components",
+        "description": "Components counted by their most probable ICLabel class.",
+    }
+
+
+def dq_signal():
+    """dq_dataset with every 0.8.0 signal-axis member: coverage on the
+    distribution, class totals, a step on the not-processed entry, and the
+    aggregate not_processed_counts."""
+    doc = dq_dataset()
+    entry = doc["recipes"]["nemar-floor"]
+    entry["distributions"]["percentGoodSamples"]["of"] = 18
+    entry["categorical"] = {CLASSES: class_totals()}
+    entry["not_processed"][0]["step"] = "load"
+    entry["not_processed_counts"] = [
+        {"status": "failed", "code": "load_failed", "step": "load", "count": 1}
+    ]
+    return doc
 
 
 CONDITIONS = {"allOf", "anyOf", "oneOf", "if", "then", "else", "not", "contains"}
@@ -712,6 +762,155 @@ class TestDataQualityDataset:
         assert ("required", FLOOR) in found
         assert ("additionalProperties", FLOOR) in found
         assert {path for _, path in found} == {FLOOR}
+
+
+SIG = "recipes/nemar-floor"
+CAT = f"{SIG}/categorical/{CLASSES}"
+NPC = f"{SIG}/not_processed_counts"
+
+
+class TestSignalAxisMembers:
+    """The 0.8.0 members of a dataset recipe summary, each optional."""
+
+    def test_valid(self):
+        assert errors_for(DATA_QUALITY, dq_signal()) == set()
+
+    def test_every_member_is_optional(self):
+        """A summary stored before 0.8.0 (none of the members) stays valid."""
+        assert errors_for(DATA_QUALITY, dq_dataset()) == set()
+        schema = json.loads(DATA_QUALITY.read_text(encoding="utf-8"))
+        defs = schema["$defs"]
+        assert "of" not in defs["distribution"]["required"]
+        assert "step" not in defs["notProcessed"]["required"]
+        summary = defs["datasetRecipeSummary"]["required"]
+        assert "categorical" not in summary
+        assert "not_processed_counts" not in summary
+
+    def test_no_checkpoints_member(self):
+        """Per-checkpoint counts are public in extensions.processing for the same
+        run, so the summary carries none and refuses one."""
+        doc = dq_signal()
+        _at(doc, SIG)["checkpoints"] = {
+            "import": {"passed": 18, "failed": 0, "skipped": 0, "total": 18}
+        }
+        assert errors_for(DATA_QUALITY, doc) == {("additionalProperties", SIG)}
+
+    @pytest.mark.parametrize("of", [0, 18, 2**53 - 1])
+    def test_of_takes_a_count(self, of):
+        doc = dq_signal()
+        _at(doc, PGS)["of"] = of
+        assert errors_for(DATA_QUALITY, doc) == set()
+
+    @pytest.mark.parametrize(
+        ("of", "validator"),
+        [(-1, "minimum"), (2**53, "maximum"), (1.5, "type"), (None, "type")],
+    )
+    def test_of_refusals(self, of, validator):
+        doc = dq_signal()
+        _at(doc, PGS)["of"] = of
+        assert errors_for(DATA_QUALITY, doc) == {(validator, f"{PGS}/of")}
+
+    def test_a_category_ending_in_a_space(self):
+        doc = dq_signal()
+        totals = _at(doc, CAT) | {"classifier": "mine"}
+        totals["categories"] = ["Brain ", *ICLABEL[1:]]
+        _at(doc, f"{SIG}/categorical")[CLASSES] = totals
+        assert errors_for(DATA_QUALITY, doc) == {("pattern", f"{CAT}/categories/0")}
+
+    def test_iclabel_fixes_the_categories(self):
+        doc = dq_signal()
+        _at(doc, CAT)["categories"] = [*ICLABEL[:-1], "Unknown"]
+        assert errors_for(DATA_QUALITY, doc) == {("const", f"{CAT}/categories")}
+
+    def test_iclabel_is_spelled_as_iclabel(self):
+        doc = dq_signal()
+        _at(doc, CAT)["classifier"] = "ICLabeI"
+        assert errors_for(DATA_QUALITY, doc) == {("const", f"{CAT}/classifier")}
+
+    def test_another_classifier_leaves_the_categories_open(self):
+        doc = dq_signal()
+        _at(doc, CAT).update(
+            classifier="MyClassifier",
+            categories=["Neural", "Artifact"],
+            counts=[10, 4],
+            mean_summed_variance_pct=[80.0, 20.0],
+        )
+        assert errors_for(DATA_QUALITY, doc) == set()
+
+    @pytest.mark.parametrize("member", ["classifier", "mean_summed_variance_pct"])
+    def test_nullable_members(self, member):
+        doc = dq_signal()
+        _at(doc, CAT)[member] = None
+        assert errors_for(DATA_QUALITY, doc) == set()
+
+    def test_categorical_key_is_a_metric_name(self):
+        doc = dq_signal()
+        categorical = _at(doc, f"{SIG}/categorical")
+        categorical["nemar.quality"] = categorical.pop(CLASSES)
+        found = errors_for(DATA_QUALITY, doc)
+        assert ("pattern", f"{SIG}/categorical") in found
+
+    @pytest.mark.parametrize(
+        ("member", "value", "validator"),
+        [
+            ("categories", [], "minItems"),
+            ("categories", [f"c{i}" for i in range(65)], "maxItems"),
+            ("counts", [-1, *[0] * 6], "minimum"),
+            ("n", -1, "minimum"),
+            ("unit", "", "minLength"),
+            ("description", "d" * 501, "maxLength"),
+            ("mean_summed_variance_pct", ["1"] * 7, "type"),
+        ],
+    )
+    def test_categorical_refusals(self, member, value, validator):
+        doc = dq_signal()
+        _at(doc, CAT)["classifier"] = "mine"  # categories open, so one refusal
+        _at(doc, CAT)[member] = value
+        found = errors_for(DATA_QUALITY, doc)
+        assert {v for v, _ in found} == {validator}
+        assert all(path.startswith(f"{CAT}/{member}") for _, path in found)
+
+    def test_step_on_a_not_processed_entry(self):
+        doc = dq_signal()
+        _at(doc, f"{SIG}/not_processed/0")["step"] = None
+        assert errors_for(DATA_QUALITY, doc) == set()
+        _at(doc, f"{SIG}/not_processed/0")["step"] = "-load"
+        assert errors_for(DATA_QUALITY, doc) == {
+            ("anyOf", f"{SIG}/not_processed/0/step")
+        }
+
+    def test_not_processed_counts_cap(self):
+        doc = dq_signal()
+        row = _at(doc, f"{NPC}/0")
+        _at(doc, SIG)["not_processed_counts"] = [row] * 64
+        assert errors_for(DATA_QUALITY, doc) == set()
+        _at(doc, SIG)["not_processed_counts"] = [row] * 65
+        assert errors_for(DATA_QUALITY, doc) == {("maxItems", NPC)}
+
+    def test_not_processed_counts_may_be_empty(self):
+        doc = dq_signal()
+        _at(doc, SIG)["not_processed_counts"] = []
+        assert errors_for(DATA_QUALITY, doc) == set()
+
+    @pytest.mark.parametrize(
+        ("member", "value", "validator"),
+        [
+            ("status", "passed", "enum"),
+            ("code", "Load", "pattern"),
+            ("step", "-load", "anyOf"),
+            ("count", 0, "minimum"),
+            ("count", 2**53, "maximum"),
+        ],
+    )
+    def test_not_processed_counts_refusals(self, member, value, validator):
+        doc = dq_signal()
+        _at(doc, f"{NPC}/0")[member] = value
+        assert errors_for(DATA_QUALITY, doc) == {(validator, f"{NPC}/0/{member}")}
+
+    def test_a_row_without_a_step(self):
+        doc = dq_signal()
+        _at(doc, f"{NPC}/0")["step"] = None
+        assert errors_for(DATA_QUALITY, doc) == set()
 
 
 # ── processing ────────────────────────────────────────────────────────────
@@ -1319,6 +1518,8 @@ CLOSED = [
     (DATA_QUALITY, dq_dataset, f"{PGS}/histogram"),
     (DATA_QUALITY, dq_dataset, f"{FLOOR}/observed_range/percentGoodChannels"),
     (DATA_QUALITY, dq_dataset, f"{FLOOR}/not_processed/0"),
+    (DATA_QUALITY, dq_signal, f"{FLOOR}/categorical/{CLASSES}"),
+    (DATA_QUALITY, dq_signal, f"{FLOOR}/not_processed_counts/0"),
     (PROCESSING, proc_record, ICA),
     (PROCESSING, proc_record, f"{ICA}/checkpoints/ica"),
     (PROCESSING, proc_dataset, FLOOR),
@@ -1358,6 +1559,17 @@ REQUIRED_KEYS = [
     (DATA_QUALITY, dq_dataset, f"{FLOOR}/observed_range/percentGoodChannels", "min"),
     (DATA_QUALITY, dq_dataset, f"{FLOOR}/observed_range/percentGoodChannels", "max"),
     (DATA_QUALITY, dq_dataset, f"{FLOOR}/not_processed/0", "path status code"),
+    (DATA_QUALITY, dq_signal, f"{FLOOR}/categorical/{CLASSES}", "classifier"),
+    (DATA_QUALITY, dq_signal, f"{FLOOR}/categorical/{CLASSES}", "categories counts"),
+    (DATA_QUALITY, dq_signal, f"{FLOOR}/categorical/{CLASSES}", "n unit description"),
+    (
+        DATA_QUALITY,
+        dq_signal,
+        f"{FLOOR}/categorical/{CLASSES}",
+        "mean_summed_variance_pct",
+    ),
+    (DATA_QUALITY, dq_signal, f"{FLOOR}/not_processed_counts/0", "status code"),
+    (DATA_QUALITY, dq_signal, f"{FLOOR}/not_processed_counts/0", "step count"),
     (PROCESSING, proc_record, ICA, "recipe_version checkpoints"),
     (PROCESSING, proc_record, f"{ICA}/checkpoints/ica", "status code"),
     (PROCESSING, proc_dataset, FLOOR, "recipe_version declared_checkpoints counts"),
