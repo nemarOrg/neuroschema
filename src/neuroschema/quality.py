@@ -83,14 +83,17 @@ def _finding(word: str, at: str) -> dict:
 def check_conformance(document: Mapping) -> list[dict]:
     """The findings of a schema-valid ``conformance`` document, each
     ``{"word", "at"}``: the issues in order, then the counts by severity
-    (``error``, then ``warning``). An empty list passes.
+    (``error``, then ``warning``), then ``issues_truncated``. An empty list passes.
 
     - ``error_issue_when_passed``: an issue of severity ``error`` in a
       document whose ``passed`` is true (``at`` = ``issues/<index>``);
     - ``issue_counts_mismatch``: the listed issues of one severity, summed
       over their ``count``, differ from ``counts.<severity>`` while
       ``issues_truncated`` is 0, or exceed it while issues were left out
-      (``at`` = ``counts/<severity>``).
+      (``at`` = ``counts/<severity>``); or issues were left out and the counts
+      the listed issues leave unexplained, summed over both severities, are
+      fewer than ``issues_truncated``, though each code left out occurred at
+      least once (``at`` = ``issues_truncated``).
 
     That ``passed`` is true exactly when ``counts.error`` is 0 is the schema's.
     """
@@ -100,11 +103,17 @@ def check_conformance(document: Mapping) -> list[dict]:
         for index, issue in enumerate(issues):
             if issue.get("severity") == "error":
                 findings.append(_finding("error_issue_when_passed", f"issues/{index}"))
-    truncated = document.get("issues_truncated", 0) > 0
+    truncated = document.get("issues_truncated", 0)
     counts = document.get("counts", {})
+    room = 0
     for severity in SEVERITIES:
         listed = sum(i["count"] for i in issues if i.get("severity") == severity)
         declared = counts.get(severity, 0)
         if listed > declared or (not truncated and listed != declared):
             findings.append(_finding("issue_counts_mismatch", f"counts/{severity}"))
+        room += max(declared - listed, 0)
+    # Each code left out occurred at least once, so the counts must leave room
+    # for as many occurrences as there are codes left out.
+    if truncated and room < truncated:
+        findings.append(_finding("issue_counts_mismatch", "issues_truncated"))
     return findings
