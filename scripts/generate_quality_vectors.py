@@ -260,6 +260,59 @@ def item_verdicts() -> list[tuple]:
         ),
         (
             ITEM,
+            "item_record_unmeasured_counts",
+            "A record-level not_processed row with counts: only measured rows "
+            "carry counts.",
+            item("not_processed", counts=counts(0, 0, 0, 1)),
+        ),
+        (
+            ITEM,
+            "item_not_applicable_counts",
+            "Counts on a not_applicable row.",
+            item(
+                "not_applicable", **{"with": 0, "of": 124}, counts=counts(0, 0, 0, 124)
+            ),
+        ),
+        (
+            ITEM,
+            "item_not_supported_counts",
+            "Counts on a not_supported row.",
+            item(
+                "not_supported", **{"with": 0, "of": 124}, counts=counts(0, 0, 0, 124)
+            ),
+        ),
+        (
+            ITEM,
+            "item_failed_counts",
+            "Counts on a failed row.",
+            item("failed", **{"with": 0, "of": 124}, counts=counts(0, 0, 0, 124)),
+        ),
+        (
+            ITEM,
+            "item_withheld_with",
+            "A withheld row with with: nothing kept off the page is counted.",
+            item("withheld", **{"with": 3, "of": None}),
+        ),
+        (
+            ITEM,
+            "item_withheld_of",
+            "A withheld row with of.",
+            item("withheld", of=124),
+        ),
+        (
+            ITEM,
+            "item_withheld_counts",
+            "A withheld row with counts.",
+            item("withheld", counts=counts(3, 0, 0, 0)),
+        ),
+        (
+            ITEM,
+            "item_withheld_value",
+            "A withheld row with a value.",
+            item("withheld", value="present"),
+        ),
+        (
+            ITEM,
             "item_counts_fraction",
             "A fractional count.",
             dataset_item(counts=counts(absent=0.5)),
@@ -570,16 +623,40 @@ def item_check_cases() -> list[tuple]:
             [dataset_item(**{"with": None, "of": None})],
         ),
         (
-            "finding_counts_on_unmeasured",
-            "Counts on a not_processed row.",
+            "finding_coverage_missing",
+            "A measured dataset row with with and of both null.",
+            "dataset",
+            [without(dataset_item(**{"with": None, "of": None}), "counts")],
+        ),
+        (
+            "dataset_scoped_element",
+            "An element counted once per dataset states 1 of 1.",
+            "dataset",
+            [item(**{"with": 1, "of": 1})],
+        ),
+        (
+            "dataset_unmeasured_rows",
+            "not_supported, not_applicable, not_processed and withheld rows at "
+            "dataset level, with null with and of: no finding.",
             "dataset",
             [
-                item(
-                    "not_processed",
-                    **{"with": 0, "of": 124},
-                    counts=counts(0, 0, 0, 124),
-                )
+                item("not_supported", id="signal.lineNoiseAfterDb"),
+                item("not_applicable", id="annotation.c0_events"),
+                item("not_processed", id="metadata.readability"),
+                item("withheld", id="metadata.ethicsApproval"),
             ],
+        ),
+        (
+            "measured_counts_beside_failed",
+            "A measured row with counts beside a failed row without: no finding.",
+            "dataset",
+            [dataset_item(), item("failed", id="metadata.participants")],
+        ),
+        (
+            "repeated_and_with_exceeds_of",
+            "A repeated row whose with also exceeds of: row_repeated first.",
+            "dataset",
+            [dataset_item(), without(dataset_item(**{"with": 125}), "counts")],
         ),
         (
             "every_finding_in_order",

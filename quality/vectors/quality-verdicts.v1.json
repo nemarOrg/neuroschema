@@ -709,6 +709,196 @@
       ]
     },
     {
+      "name": "item_record_unmeasured_counts",
+      "covers": "A record-level not_processed row with counts: only measured rows carry counts.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_processed",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": null,
+        "counts": {
+          "present": 0,
+          "placeholder": 0,
+          "absent": 0,
+          "unknown": 1
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "not",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_not_applicable_counts",
+      "covers": "Counts on a not_applicable row.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_applicable",
+        "value": null,
+        "with": 0,
+        "of": 124,
+        "reason": "no_events",
+        "counts": {
+          "present": 0,
+          "placeholder": 0,
+          "absent": 0,
+          "unknown": 124
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "not",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_not_supported_counts",
+      "covers": "Counts on a not_supported row.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "not_supported",
+        "value": null,
+        "with": 0,
+        "of": 124,
+        "reason": null,
+        "counts": {
+          "present": 0,
+          "placeholder": 0,
+          "absent": 0,
+          "unknown": 124
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "not",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_failed_counts",
+      "covers": "Counts on a failed row.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "failed",
+        "value": null,
+        "with": 0,
+        "of": 124,
+        "reason": "no_events",
+        "counts": {
+          "present": 0,
+          "placeholder": 0,
+          "absent": 0,
+          "unknown": 124
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "not",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_withheld_with",
+      "covers": "A withheld row with with: nothing kept off the page is counted.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "withheld",
+        "value": null,
+        "with": 3,
+        "of": null,
+        "reason": "no_events"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "with"
+        ]
+      ]
+    },
+    {
+      "name": "item_withheld_of",
+      "covers": "A withheld row with of.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "withheld",
+        "value": null,
+        "with": null,
+        "of": 124,
+        "reason": "no_events"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "of"
+        ]
+      ]
+    },
+    {
+      "name": "item_withheld_counts",
+      "covers": "A withheld row with counts.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "withheld",
+        "value": null,
+        "with": null,
+        "of": null,
+        "reason": "no_events",
+        "counts": {
+          "present": 3,
+          "placeholder": 0,
+          "absent": 0,
+          "unknown": 0
+        }
+      },
+      "valid": false,
+      "errors": [
+        [
+          "not",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "item_withheld_value",
+      "covers": "A withheld row with a value.",
+      "schema": "definitions/qualityItemResult.schema.json",
+      "instance": {
+        "id": "metadata.readme",
+        "state": "withheld",
+        "value": "present",
+        "with": null,
+        "of": null,
+        "reason": "no_events"
+      },
+      "valid": false,
+      "errors": [
+        [
+          "type",
+          "value"
+        ]
+      ]
+    },
+    {
       "name": "item_counts_fraction",
       "covers": "A fractional count.",
       "schema": "definitions/qualityItemResult.schema.json",

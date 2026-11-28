@@ -19,12 +19,10 @@ LEVELS = ("dataset", "record")
 WORDS = (
     "row_repeated",
     "counts_at_record_level",
+    "coverage_missing",
     "with_exceeds_of",
     "counts_exceed_of",
-    "counts_on_unmeasured",
 )
-# The states whose rows carry no counts: nothing was measured on this version.
-UNMEASURED = ("not_processed", "not_supported", "not_applicable")
 
 
 def check_items(items: Sequence[Mapping], level: str) -> list[dict]:
@@ -37,12 +35,16 @@ def check_items(items: Sequence[Mapping], level: str) -> list[dict]:
       element, at both levels);
     - ``counts_at_record_level``: a record-level row whose ``with`` or ``of``
       is not null, or that carries ``counts``;
+    - ``coverage_missing``: a dataset-level row whose state is ``measured``
+      and whose ``with`` and ``of`` are both null (every dataset-level number
+      carries its coverage; an element counted once per dataset states 1 of 1);
     - ``with_exceeds_of``: a dataset-level row whose ``with`` is greater than
       its ``of``, or where one of them is null and the other is not;
     - ``counts_exceed_of``: a dataset-level row whose four ``counts`` sum to
-      more than ``of``, or that carries ``counts`` while ``of`` is null;
-    - ``counts_on_unmeasured``: a row that carries ``counts`` while its state
-      is ``not_processed``, ``not_supported`` or ``not_applicable``.
+      more than ``of``, or that carries ``counts`` while ``of`` is null.
+
+    The rules about one row alone (a value only when measured, counts only
+    when measured, nothing counted on a withheld row) are the schema's.
 
     Raises ``ValueError`` for a level other than ``dataset`` or ``record``.
     """
@@ -60,12 +62,12 @@ def check_items(items: Sequence[Mapping], level: str) -> list[dict]:
             if with_ is not None or of is not None or counts is not None:
                 findings.append(_finding("counts_at_record_level", at))
         else:
+            if row.get("state") == "measured" and with_ is None and of is None:
+                findings.append(_finding("coverage_missing", at))
             if (with_ is None) != (of is None) or (with_ is not None and with_ > of):
                 findings.append(_finding("with_exceeds_of", at))
             if counts is not None and (of is None or sum(counts.values()) > of):
                 findings.append(_finding("counts_exceed_of", at))
-        if counts is not None and row.get("state") in UNMEASURED:
-            findings.append(_finding("counts_on_unmeasured", at))
     return findings
 
 
