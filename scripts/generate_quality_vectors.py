@@ -728,6 +728,22 @@ def conformance_check_cases() -> list[tuple]:
             base | {"counts": {"error": 0, "warning": 9}, "issues_truncated": 3},
         ),
         (
+            "truncated_equal_counts",
+            "Issues left out, yet the listed issues already explain every count: "
+            "a code left out occurred at least once, so this cannot happen.",
+            base | {"issues_truncated": 1},
+        ),
+        (
+            "truncated_room_short",
+            "Three codes left out, but the counts leave room for two occurrences.",
+            base | {"counts": {"error": 0, "warning": 7}, "issues_truncated": 3},
+        ),
+        (
+            "truncated_room_exact",
+            "Two codes left out and room for exactly two occurrences.",
+            base | {"counts": {"error": 0, "warning": 7}, "issues_truncated": 2},
+        ),
+        (
             "truncated_over",
             "Issues left out, yet listed warnings (5) exceed counts.warning (4).",
             base | {"counts": {"error": 0, "warning": 4}, "issues_truncated": 1},
@@ -743,7 +759,8 @@ def conformance_checks() -> dict:
             "The rule of a conformance document that JSON Schema cannot state: "
             "its issues add up to its counts. For each case, run the conformance "
             "checks on document and compare the findings: each {word, at}, the "
-            "issues in order, then counts/error, then counts/warning; an empty "
+            "issues in order, then counts/error, then counts/warning, then "
+            "issues_truncated; an empty "
             "list passes. Every document is schema-valid."
         ),
         "cases": [
