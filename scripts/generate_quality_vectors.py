@@ -3,12 +3,14 @@
 Writes ``quality/vectors/quality-verdicts.v1.json`` (each instance's verdict,
 from jsonschema, on the binary64 reading JSON.parse gives) and
 ``quality/vectors/item-checks.v1.json`` (each item list's findings, from the
-Python reference ``neuroschema.quality.check_items``). ``docs/quality-axes.md``
+Python reference ``neuroschema.quality.check_items``) and
+``quality/vectors/conformance-checks.v1.json`` (each conformance document's
+findings, from ``neuroschema.quality.check_conformance``). ``docs/quality-axes.md``
 says how an implementation replays them.
 
 Usage::
 
-    uv run python scripts/generate_quality_vectors.py           # write both files
+    uv run python scripts/generate_quality_vectors.py           # write the files
     uv run python scripts/generate_quality_vectors.py --check   # fail if any differs
 """
 
@@ -20,13 +22,19 @@ import json
 import sys
 from pathlib import Path
 
-from neuroschema.quality import ITEM_CHECKS_FORMAT, check_items
+from neuroschema.quality import (
+    CONFORMANCE_CHECKS_FORMAT,
+    ITEM_CHECKS_FORMAT,
+    check_conformance,
+    check_items,
+)
 from neuroschema.views.models import schema_validator
 
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS = ROOT / "quality" / "vectors"
 VERDICTS_PATH = VECTORS / "quality-verdicts.v1.json"
 ITEM_CHECKS_PATH = VECTORS / "item-checks.v1.json"
+CONFORMANCE_CHECKS_PATH = VECTORS / "conformance-checks.v1.json"
 VERDICTS_FORMAT = "nemar.quality-verdicts.v1"
 SPEC = "docs/quality-axes.md"
 SAFE = 2**53 - 1
@@ -691,11 +699,71 @@ def item_checks() -> dict:
     }
 
 
+def conformance_check_cases() -> list[tuple]:
+    base = _example(DATASET_EXAMPLE, "conformance")
+    warning = base["issues"][0]
+    error = warning | {"code": "JSON_INVALID", "sub_code": None, "severity": "error"}
+    failed = base | {
+        "passed": False,
+        "counts": {"error": 2, "warning": 5},
+        "issues": [error | {"count": 2}, *base["issues"]],
+    }
+    return [
+        ("example", "The example: 0 errors, 5 warnings over two codes.", base),
+        ("failed", "Two errors listed and counted, passed false.", failed),
+        (
+            "finding_error_issue_when_passed",
+            "An error issue in a document that says it passed, with counts.error 0: "
+            "the issue, then the error count it does not add up to.",
+            base | {"issues": [*base["issues"], error | {"count": 1}]},
+        ),
+        (
+            "finding_issue_counts_mismatch",
+            "Listed warnings sum to 5, counts.warning says 6, nothing left out.",
+            base | {"counts": {"error": 0, "warning": 6}},
+        ),
+        (
+            "truncated_under",
+            "Issues left out: listed warnings (5) under counts.warning (9) pass.",
+            base | {"counts": {"error": 0, "warning": 9}, "issues_truncated": 3},
+        ),
+        (
+            "truncated_over",
+            "Issues left out, yet listed warnings (5) exceed counts.warning (4).",
+            base | {"counts": {"error": 0, "warning": 4}, "issues_truncated": 1},
+        ),
+    ]
+
+
+def conformance_checks() -> dict:
+    return {
+        "format": CONFORMANCE_CHECKS_FORMAT,
+        "spec": SPEC,
+        "description": (
+            "The rule of a conformance document that JSON Schema cannot state: "
+            "its issues add up to its counts. For each case, run the conformance "
+            "checks on document and compare the findings: each {word, at}, the "
+            "issues in order, then counts/error, then counts/warning; an empty "
+            "list passes. Every document is schema-valid."
+        ),
+        "cases": [
+            {
+                "name": name,
+                "covers": covers,
+                "document": document,
+                "findings": check_conformance(document),
+            }
+            for name, covers, document in conformance_check_cases()
+        ],
+    }
+
+
 def render() -> dict[Path, str]:
     """The text of each vectors file."""
     return {
         VERDICTS_PATH: json.dumps(verdicts(), indent=2) + "\n",
         ITEM_CHECKS_PATH: json.dumps(item_checks(), indent=2) + "\n",
+        CONFORMANCE_CHECKS_PATH: json.dumps(conformance_checks(), indent=2) + "\n",
     }
 
 
