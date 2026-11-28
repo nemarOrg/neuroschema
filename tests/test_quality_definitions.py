@@ -520,8 +520,46 @@ def test_every_item_check_case_is_schema_valid():
         "definitions/qualityState.schema.json",
         "definitions/qualityItemResult.schema.json",
         "definitions/qualityProvenance.schema.json",
+        "definitions/qualityMetric.schema.json",
+        "extensions/dataQuality.schema.json",
     ],
 )
 def test_each_definition_has_valid_and_refused_verdicts(schema):
     verdicts = {c["valid"] for c in VERDICTS if c["schema"] == schema}
     assert verdicts == {True, False}
+
+
+SIGNAL_REFUSALS = {
+    "metric_direction_up": ("enum", "direction"),
+    "signal_of_negative": ("minimum", "recipes/nemar-floor/distributions/x/of"),
+    "signal_category_trailing_space": (
+        "pattern",
+        "recipes/nemar-floor/categorical/nemar-quality:dominantClass/categories/0",
+    ),
+    "signal_not_processed_counts_65": (
+        "maxItems",
+        "recipes/nemar-floor/not_processed_counts",
+    ),
+    "signal_checkpoints_member": ("additionalProperties", "recipes/nemar-floor"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(SIGNAL_REFUSALS))
+def test_the_signal_axis_refusals_are_in_the_corpus(name):
+    """The 0.8.0 members' refusals reach an ajv implementation through the
+    verdict corpus, each for the one reason it covers."""
+    case = next(c for c in VERDICTS if c["name"] == name)
+    assert case["valid"] is False
+    validator, path = SIGNAL_REFUSALS[name]
+    if "/x/" in path:
+        distribution = next(
+            iter(case["instance"]["recipes"]["nemar-floor"]["distributions"])
+        )
+        path = path.replace("/x/", f"/{distribution}/")
+    assert case["errors"] == [[validator, path]]
+
+
+def test_the_signal_axis_members_are_valid_in_the_corpus():
+    names = {c["name"]: c["valid"] for c in VERDICTS}
+    for name in ("metric_direction_higher_better", "signal_summary_members"):
+        assert names[name] is True, name
