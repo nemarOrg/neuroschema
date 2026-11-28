@@ -534,7 +534,11 @@ SIGNAL_REFUSALS = {
     "signal_of_negative": ("minimum", "recipes/nemar-floor/distributions/x/of"),
     "signal_category_trailing_space": (
         "pattern",
-        "recipes/nemar-floor/categorical/nemar-quality:dominantClass/categories/0",
+        "recipes/nemar-ica/categorical/nemar-quality:dominantClass/categories/0",
+    ),
+    "signal_iclabel_categories": (
+        "const",
+        "recipes/nemar-ica/categorical/nemar-quality:dominantClass/categories",
     ),
     "signal_not_processed_counts_65": (
         "maxItems",
@@ -561,5 +565,13 @@ def test_the_signal_axis_refusals_are_in_the_corpus(name):
 
 def test_the_signal_axis_members_are_valid_in_the_corpus():
     names = {c["name"]: c["valid"] for c in VERDICTS}
-    for name in ("metric_direction_higher_better", "signal_summary_members"):
+    for name in (
+        "metric_direction_higher_better",
+        "metric_no_direction",
+        "signal_summary_members",
+        "signal_summary_before_0_8_0",
+        "signal_classifier_null",
+        "signal_not_processed_counts_64",
+        "signal_step_null",
+    ):
         assert names[name] is True, name

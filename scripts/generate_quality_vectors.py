@@ -45,6 +45,9 @@ PROVENANCE = "definitions/qualityProvenance.schema.json"
 METADATA = "extensions/metadataQuality.schema.json"
 ANNOTATION = "extensions/annotationQuality.schema.json"
 CONFORMANCE = "extensions/conformance.schema.json"
+METRIC = "definitions/qualityMetric.schema.json"
+DATA_QUALITY = "extensions/dataQuality.schema.json"
+PROCESSING_EXAMPLE = ROOT / "examples" / "dataset-ds002718-processing.json"
 DATASET_EXAMPLE = ROOT / "examples" / "dataset-quality-axes.json"
 RECORD_EXAMPLE = ROOT / "examples" / "record-quality-axes.json"
 NEEDS_REASON = ("not_applicable", "not_computable", "failed", "unknown", "withheld")
@@ -513,12 +516,129 @@ def namespace_verdicts() -> list[tuple]:
     ]
 
 
+def signal_verdicts() -> list[tuple]:
+    """The signal axis (dataQuality and qualityMetric) members of 0.8.0."""
+    metric = {
+        "value": 93.2,
+        "unit": "%",
+        "description": "Share of samples kept after bad-window rejection.",
+        "bounds": {"min": 0, "max": 100},
+        "recipe": {"name": "nemar-floor", "version": "1.0.0"},
+    }
+    summary = _example(PROCESSING_EXAMPLE, "dataQuality")
+    floor = "recipes/nemar-floor"
+    classes = "recipes/nemar-ica/categorical/nemar-quality:dominantClass"
+    first = next(iter(summary["recipes"]["nemar-floor"]["distributions"]))
+    row = summary["recipes"]["nemar-floor"]["not_processed_counts"][0]
+    before = copy.deepcopy(summary)
+    for entry in before["recipes"].values():
+        entry.pop("categorical", None)
+        entry.pop("not_processed_counts")
+        for distribution in entry["distributions"].values():
+            del distribution["of"]
+        for listed in entry["not_processed"]:
+            del listed["step"]
+    totals = summary["recipes"]["nemar-ica"]["categorical"][
+        "nemar-quality:dominantClass"
+    ]
+    cases = [
+        (METRIC, f"metric_direction_{w}", f"direction {w}.", metric | {"direction": w})
+        for w in ("higher_better", "lower_better", "none")
+    ]
+    return [
+        *cases,
+        (METRIC, "metric_no_direction", "No direction: optional.", metric),
+        (METRIC, "metric_direction_up", "direction up.", metric | {"direction": "up"}),
+        (
+            DATA_QUALITY,
+            "signal_summary_members",
+            "The dataset example: coverage, class totals, steps and step counts.",
+            summary,
+        ),
+        (
+            DATA_QUALITY,
+            "signal_summary_before_0_8_0",
+            "A summary stored before 0.8.0, with none of the members.",
+            before,
+        ),
+        (
+            DATA_QUALITY,
+            "signal_of_negative",
+            "Coverage of -1.",
+            _edited(summary, f"{floor}/distributions/{first}/of", -1),
+        ),
+        (
+            DATA_QUALITY,
+            "signal_category_trailing_space",
+            "A category ending in a space, under a classifier that leaves them open.",
+            _edited(
+                summary,
+                classes,
+                totals
+                | {
+                    "classifier": "mine",
+                    "categories": ["Brain ", *totals["categories"][1:]],
+                },
+            ),
+        ),
+        (
+            DATA_QUALITY,
+            "signal_iclabel_categories",
+            "ICLabel with a category it does not have.",
+            _edited(summary, f"{classes}/categories/6", "Unknown"),
+        ),
+        (
+            DATA_QUALITY,
+            "signal_classifier_null",
+            "Class totals no classifier produced, without variance.",
+            _edited(
+                summary,
+                classes,
+                totals | {"classifier": None, "mean_summed_variance_pct": None},
+            ),
+        ),
+        (
+            DATA_QUALITY,
+            "signal_not_processed_counts_64",
+            "64 not-processed rows.",
+            _edited(summary, f"{floor}/not_processed_counts", [row] * 64),
+        ),
+        (
+            DATA_QUALITY,
+            "signal_not_processed_counts_65",
+            "65 not-processed rows.",
+            _edited(summary, f"{floor}/not_processed_counts", [row] * 65),
+        ),
+        (
+            DATA_QUALITY,
+            "signal_step_null",
+            "A not-processed entry and row with no step.",
+            _edited(
+                _edited(summary, f"{floor}/not_processed/0/step", None),
+                f"{floor}/not_processed_counts/0/step",
+                None,
+            ),
+        ),
+        (
+            DATA_QUALITY,
+            "signal_checkpoints_member",
+            "A checkpoints member: per-checkpoint counts live in processing.",
+            _edited(
+                summary,
+                f"{floor}/checkpoints",
+                {"import": {"passed": 17, "failed": 1, "skipped": 0, "total": 18}},
+            ),
+        ),
+    ]
+
+
 def verdict_cases() -> list[tuple]:
     return [
         *state_verdicts(),
         *item_verdicts(),
         *provenance_verdicts(),
         *namespace_verdicts(),
+        *signal_verdicts(),
     ]
 
 
@@ -548,7 +668,8 @@ def verdicts() -> dict:
         "format": VERDICTS_FORMAT,
         "spec": SPEC,
         "description": (
-            "Quality states, item results, provenance blocks and quality namespaces "
+            "Quality states, item results, provenance blocks, quality namespaces "
+            "and the signal axis members of dataQuality and qualityMetric "
             "with jsonschema's verdicts, for an implementation that checks them "
             "with another engine. schema is a path under schema/. Each verdict is "
             "on the binary64 reading of the instance, as JSON.parse reads it. Only "
