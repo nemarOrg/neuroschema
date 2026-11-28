@@ -1,8 +1,9 @@
 /**
  * Compile every neuroschema schema with ajv 8 in strict mode, then replay the
- * verdict corpus and the view examples, so a TypeScript renderer that
- * validates with ajv gets jsonschema's verdicts (docs/views/generic-kinds.md,
- * The verdict corpus). CI runs it as the job `ajv`:
+ * verdict corpora (the view vocabulary's and the quality vocabulary's) and the
+ * view examples, so a TypeScript renderer that validates with ajv gets
+ * jsonschema's verdicts (docs/views/generic-kinds.md, The verdict corpus;
+ * docs/quality-axes.md). CI runs it as the job `ajv`:
  *
  *     bun install --frozen-lockfile --cwd scripts/ajv
  *     bun scripts/ajv/check.ts
@@ -90,6 +91,16 @@ for (const c of corpus.cases) {
     problems.push(`verdict ${c.name}: ajv says ${valid}, the corpus ${c.valid}`);
 }
 
+// The quality corpus names every schema by its path under schema/.
+const quality = JSON.parse(
+  readFileSync(join(ROOT, "quality", "vectors", "quality-verdicts.v1.json"), "utf8"),
+);
+for (const c of quality.cases) {
+  const valid = validator(c.schema)(c.instance) as boolean;
+  if (valid !== c.valid)
+    problems.push(`quality verdict ${c.name}: ajv says ${valid}, the corpus ${c.valid}`);
+}
+
 const dataQuality = ajv.getSchema(`${BASE}extensions/dataQuality.schema.json`);
 const examples = join(ROOT, "examples", "views");
 const exampleFiles = readdirSync(examples).filter((name) => name.endsWith(".json"));
@@ -101,7 +112,8 @@ for (const name of exampleFiles) {
 }
 
 console.log(
-  `${ids.length} schemas compiled in strict mode; ${corpus.cases.length} verdicts and ` +
+  `${ids.length} schemas compiled in strict mode; ${corpus.cases.length} view verdicts, ` +
+    `${quality.cases.length} quality verdicts and ` +
     `${exampleFiles.length} view examples replayed`,
 );
 report();
