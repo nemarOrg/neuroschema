@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.7.0/schema/definitions/qualityProvenance.schema.json",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.8.0/schema/definitions/qualityProvenance.schema.json",
   "title": "Quality Provenance",
   "description": "What one quality record was computed from and by, shared by the metadataQuality, annotationQuality and conformance namespaces. A new checker version adds a record and rewrites none. A reader derives stale from it: a record computed on an older dataset version, or by a checker older than the producer's current version, is stale; no member stores that.",
   "type": "object",

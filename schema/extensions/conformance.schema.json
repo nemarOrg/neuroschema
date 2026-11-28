@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.7.0/schema/extensions/conformance.schema.json",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.8.0/schema/extensions/conformance.schema.json",
   "title": "Conformance Extension",
   "description": "A summary of the pinned BIDS validator's result for one dataset version: whether it passed, how many errors and warnings it reported, and each issue code with its severity and count, with the validator and BIDS schema versions. Dataset level only. A precondition line shown above the quality axes, not an axis. No member carries a path, a file name or issue text: codes, severities, counts and versions only (docs/quality-axes.md, Conformance). No member says stale: a reader derives it from the provenance against the current dataset and checker versions. Closed at its root and in every $defs entry: a member no schema checks is refused rather than carried along.",
   "type": "object",
