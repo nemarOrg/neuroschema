@@ -1484,6 +1484,16 @@ class TestHelperMutations:
         quality["recipes"]["nemar-ica"]["counts"]["passed"] = 15
         assert "nemar-ica: passed+failed+skipped != total" in quality_problems(quality)
 
+    def test_summary_checks_run_on_the_example(self):
+        """quality_problems carries the summary checks: coverage below the
+        values in one distribution of the dataset example is a problem."""
+        doc = _ext(DATASET_EXAMPLE, "dataQuality")
+        dist = doc["recipes"]["nemar-ica"]["distributions"]["icaRank"]
+        dist["of"] = dist["n"] - 1
+        assert quality_problems(doc) == [
+            "nemar-ica/distributions/icaRank/of: of_below_values"
+        ]
+
     def test_not_processed_coverage(self):
         quality = _ext(DATASET_EXAMPLE, "dataQuality")
         quality["recipes"]["nemar-ica"]["not_processed"].pop()

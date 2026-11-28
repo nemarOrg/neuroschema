@@ -11,6 +11,8 @@ from __future__ import annotations
 import bisect
 from itertools import pairwise
 
+from neuroschema.summary import check_summary
+
 
 def failures(errors) -> set[tuple[str, str]]:
     """Reduce validation errors to (failing validator, JSON path) pairs.
@@ -144,7 +146,8 @@ def histogram_problems(distribution: dict) -> list[str]:
 
 
 def quality_problems(dataset_quality: dict) -> list[str]:
-    """Problems in a dataset-level dataQuality document's counts and lists."""
+    """Problems in a dataset-level dataQuality document's counts and lists,
+    with the summary checks (neuroschema.summary) of each recipe's entry."""
     problems: list[str] = []
     for recipe, entry in dataset_quality.get("recipes", {}).items():
         c = entry["counts"]
@@ -155,6 +158,7 @@ def quality_problems(dataset_quality: dict) -> list[str]:
             problems.append(f"{recipe}: not_processed does not cover failed+skipped")
         for name, dist in entry["distributions"].items():
             problems += [f"{recipe}/{name}: {p}" for p in histogram_problems(dist)]
+        problems += [f"{recipe}/{f['at']}: {f['word']}" for f in check_summary(entry)]
     return problems
 
 
