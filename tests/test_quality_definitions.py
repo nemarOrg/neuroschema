@@ -545,6 +545,11 @@ SIGNAL_REFUSALS = {
         "recipes/nemar-floor/not_processed_counts",
     ),
     "signal_checkpoints_member": ("additionalProperties", "recipes/nemar-floor"),
+    "signal_variance_when_nothing_summed": (
+        "not",
+        "recipes/nemar-ica/categorical/nemar-quality:dominantClass",
+    ),
+    "signal_rows_and_omitted_marker": ("not", "recipes/nemar-floor"),
 }
 
 
@@ -573,5 +578,7 @@ def test_the_signal_axis_members_are_valid_in_the_corpus():
         "signal_classifier_null",
         "signal_not_processed_counts_64",
         "signal_step_null",
+        "signal_nothing_summed",
+        "signal_rows_omitted_for_overflow",
     ):
         assert names[name] is True, name

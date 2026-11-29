@@ -907,6 +907,46 @@ class TestSignalAxisMembers:
         _at(doc, f"{NPC}/0")[member] = value
         assert errors_for(DATA_QUALITY, doc) == {(validator, f"{NPC}/0/{member}")}
 
+    def test_no_variance_member_when_nothing_was_summed(self):
+        """n of 0: mean_summed_variance_pct is omitted, so null keeps meaning
+        only that the metric has no variance."""
+        doc = dq_signal()
+        totals = _at(doc, CAT)
+        totals.update(n=0, counts=[0] * 7)
+        del totals["mean_summed_variance_pct"]
+        assert errors_for(DATA_QUALITY, doc) == set()
+        for value in (None, [0.0] * 7):
+            totals["mean_summed_variance_pct"] = value
+            assert errors_for(DATA_QUALITY, doc) == {("not", CAT)}
+
+    def test_the_variance_member_is_required_once_something_was_summed(self):
+        doc = dq_signal()
+        del _at(doc, CAT)["mean_summed_variance_pct"]
+        assert errors_for(DATA_QUALITY, doc) == {("required", CAT)}
+
+    def test_rows_omitted_for_overflow_are_marked(self):
+        """More than 64 distinct rows: the rows are left out and the summary
+        says so, unlike a summary written before 0.8.0."""
+        doc = dq_signal()
+        entry = _at(doc, SIG)
+        del entry["not_processed_counts"]
+        entry["not_processed_counts_omitted"] = True
+        assert errors_for(DATA_QUALITY, doc) == set()
+
+    def test_the_marker_is_only_true(self):
+        doc = dq_signal()
+        entry = _at(doc, SIG)
+        del entry["not_processed_counts"]
+        entry["not_processed_counts_omitted"] = False
+        assert errors_for(DATA_QUALITY, doc) == {
+            ("const", f"{SIG}/not_processed_counts_omitted")
+        }
+
+    def test_the_marker_and_the_rows_exclude_each_other(self):
+        doc = dq_signal()
+        _at(doc, SIG)["not_processed_counts_omitted"] = True
+        assert errors_for(DATA_QUALITY, doc) == {("not", SIG)}
+
     def test_a_row_without_a_step(self):
         doc = dq_signal()
         _at(doc, f"{NPC}/0")["step"] = None

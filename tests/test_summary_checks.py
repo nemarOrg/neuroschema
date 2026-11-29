@@ -93,6 +93,7 @@ def test_a_summary_without_the_members_passes():
         ("categorical_n_exceeds_passed", "categorical_n_exceeds_passed"),
         ("not_processed_counts_row_repeated", "not_processed_counts_row_repeated"),
         ("not_processed_counts_differ", "not_processed_counts_short"),
+        ("not_processed_row_uncounted", "not_processed_row_uncounted"),
     ],
 )
 def test_a_port_that_skips_a_rule_misses_a_case(skipped, name):
@@ -111,3 +112,16 @@ def test_missing_values_count_against_of():
     assert case["expected"] == [
         {"word": "of_below_values", "at": case["expected"][0]["at"]}
     ]
+
+
+def test_a_listed_recording_needs_its_row():
+    """With the counts present, each listed recording's status, code and step
+    has a row; a row for the same code at another step does not count."""
+    case = next(c for c in CASES if c["name"] == "not_processed_row_uncounted")
+    assert case["expected"] == [
+        {"word": "not_processed_row_uncounted", "at": "not_processed/1"}
+    ]
+    without = next(c for c in CASES if c["name"] == "rows_omitted_for_overflow")
+    assert "not_processed_counts" not in without["entry"]
+    assert without["entry"]["not_processed_counts_omitted"] is True
+    assert without["expected"] == []
