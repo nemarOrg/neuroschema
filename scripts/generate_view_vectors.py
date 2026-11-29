@@ -46,7 +46,7 @@ from neuroschema.views.sensor_labels import FIDUCIALS, MONTAGE_NAMES, NON_EEG_PR
 
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS = ROOT / "views" / "vectors"
-EEGPREP_COMMIT = "871bc7f8a03b6d925330c598e8dcd18b835614d3"
+EEGPREP_COMMIT = "4df5bbe8cd4adcdcc9e1235b59d05854338778f4"
 EEGPREP_REPOSITORY = "https://github.com/sccn/eegprep"
 BIDS_SPEC = (
     "https://github.com/bids-standard/bids-specification/blob/"
