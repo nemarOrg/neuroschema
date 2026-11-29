@@ -24,6 +24,10 @@ Every document valid under 0.7.0 stays valid: the new members are optional, and 
 - Signal axis verdicts in `quality/vectors/quality-verdicts.v1.json` (each new member valid, and refused for `direction: "up"`, `of: -1`, a category ending in a space, an ICLabel category it does not have, 65 not-processed rows, a variance member with no recording summed, the overflow marker beside the rows and a `checkpoints` member), replayed by `scripts/ajv/check.ts`.
 - `docs/processing-extensions.md` (Summary checks; Signal axis members) and `docs/quality-axes.md` (Signal axis); the examples carry the members (`examples/dataset-ds002718-processing.json`, and `direction` on the metrics of `examples/record-ds002718-processing.json` and `examples/views/dataquality-record-nemar-ica.json`).
 
+### Changed
+
+- The sensor-field and sensor-layout vectors are regenerated with eegprep at `4df5bbe8` (sccn/eegprep#832, which also carries the `topoplot` changes of sccn/eegprep#697), the eegprep commit nemar-process moves its images to (nemarOrg/nemar-process#123), in place of `871bc7f8`; the `vectors` dependency group pins it. Every number in both files is identical to the previous vectors: only the recorded reference commit changes. Released on the 0.6 line as 0.6.2. `docs/views/sensor-field.md` and `docs/views/sensor-layout.md` name the new commit.
+
 ### Removed
 
 - `nemar.processed` and `nemar.hed_annotation`, deprecated in 0.7.0: nothing wrote or read them, and quality is reported by the `metadataQuality`, `annotationQuality` and `dataQuality` namespaces. A document that carries them stays valid, unchecked.
