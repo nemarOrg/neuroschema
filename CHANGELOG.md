@@ -5,6 +5,14 @@ While the schema is pre-1.0, a MINOR bump marks a breaking change or a new exten
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-11-28
+
+The sensor vectors at the eegprep commit NEMAR's processing moves to; no schema changes.
+
+### Changed
+
+- The sensor-field and sensor-layout vectors are regenerated with eegprep at `4df5bbe8` (sccn/eegprep#832, which also carries the `topoplot` changes of sccn/eegprep#697), the eegprep commit nemar-process moves its images to (nemarOrg/nemar-process#123), in place of `871bc7f8`; the `vectors` dependency group pins it. Every number in both files is identical to the 0.6.1 vectors: only the recorded reference commit changes, because the `topoplot` changes touch drawing options and markers, not the interpolated map, its grid, color axis or contours, or `convertlocs`. `docs/views/sensor-field.md` and `docs/views/sensor-layout.md` name the new commit.
+
 ## [0.6.1] - 2026-11-26
 
 The sensor vectors at the eegprep commit NEMAR's processing moves to; no schema changes.
