@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.7.0/schema/extensions/annotationQuality.schema.json",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.8.0/schema/extensions/annotationQuality.schema.json",
   "title": "Annotation Quality Extension",
   "description": "The annotation axis: events and Hierarchical Event Descriptors (HED), as one row per rung element of the producer's inventory (C0 events present, C1 event codes described, C2 HED declared and present, C3 HED valid), at dataset or record level, with the same shapes as metadataQuality and an optional hed block that names the validator and HED schema versions C3 relied on. How much and how richly a dataset is annotated (C4, C5) is not defined in 0.7.0. docs/quality-axes.md is the normative text. No member says stale: a reader derives it from the provenance against the current dataset and checker versions. Closed at its root and in every $defs entry: a member no schema checks is refused rather than carried along.",
   "type": "object",

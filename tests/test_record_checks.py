@@ -44,7 +44,8 @@ def test_vector_file():
 
 
 def test_the_words_table_is_the_references():
-    section = SPEC.read_text().split("### Record checks", 1)[1].split("\n## ", 1)[0]
+    section = SPEC.read_text().split("### Record checks", 1)[1]
+    section = re.split(r"\n##+ ", section, maxsplit=1)[0]
     documented = re.findall(r"^\| `([a-z_]+)` \|", section, re.M)
     assert tuple(documented) == WORDS
     given = {f["word"] for c in CASES for f in c["expected"]}

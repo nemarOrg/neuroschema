@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.7.0/schema/definitions/qualityMetric.schema.json",
+  "$id": "https://raw.githubusercontent.com/nemarOrg/neuroschema/v0.8.0/schema/definitions/qualityMetric.schema.json",
   "title": "Quality Metric",
   "description": "One quality metric computed for a recording, with exactly one producer. A plugin manifest (nemar-cli shared/contract) declares each of its metric outputs with this shape and names the producer with plugin; recipe is for a metric a recipe writes into its own records.",
   "type": "object",
@@ -32,6 +32,15 @@
     "bounds": {
       "$ref": "../definitions/processingTypes.schema.json#/$defs/range",
       "description": "The valid range the producer declares for this value (for example 0 to 100 for a percentage), not a quality threshold and not the range observed across recordings (that is the dataset summary's observed_range)."
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "higher_better",
+        "lower_better",
+        "none"
+      ],
+      "description": "Whether a larger value is better, a smaller one, or neither (descriptive). Not a threshold. Optional, so a metric stored before 0.8.0 stays valid; a reader falls back to the direction its own inventory declares for the metric."
     },
     "plugin": {
       "$ref": "../definitions/processingTypes.schema.json#/$defs/plugin",

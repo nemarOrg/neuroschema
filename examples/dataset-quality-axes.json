@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.7.0",
+  "schema_version": "0.8.0",
   "doc_type": "dataset",
   "dataset_id": "xx099999",
   "name": "Fictional dataset for the quality axes example",
