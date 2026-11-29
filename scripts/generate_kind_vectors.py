@@ -6027,6 +6027,12 @@ def summary_checks() -> dict:
     for index in range(len(before["not_processed"])):
         before = _set(before, f"not_processed/{index}/step", DROP)
     skipped = {"status": "skipped", "code": "no_eeg", "step": None, "count": 1}
+    # Three failed, one of them left out of the listing by its cap.
+    three_failed = _set(
+        _set(entry, "counts", entry["counts"] | {"failed": 3, "total": 19}),
+        "not_processed_truncated",
+        1,
+    )
     cases = [
         ("summary", "The example's nemar-ica summary: no finding.", entry),
         (
@@ -6086,18 +6092,45 @@ def summary_checks() -> dict:
         ),
         (
             "not_processed_counts_row_repeated",
-            "Two rows for one status, code and step, still summing to counts.failed.",
-            _set(entry, "not_processed_counts", [load, load]),
+            "Two rows for one status, code and step in a run where three failed "
+            "(one left out of the listing), summing to counts.failed.",
+            _set(three_failed, "not_processed_counts", [load, ica, load]),
         ),
         (
             "rows_differ_by_step",
             "Two rows with one status and code and two steps: no finding.",
-            _set(entry, "not_processed_counts", [load, load | {"step": "ica"}]),
+            _set(
+                three_failed,
+                "not_processed_counts",
+                [load, load | {"step": "preprocess"}, ica],
+            ),
+        ),
+        (
+            "not_processed_row_uncounted",
+            "A listed recording stopped at ica whose code is counted only at "
+            "another step.",
+            _set(entry, "not_processed_counts", [load, ica | {"step": "preprocess"}]),
+        ),
+        (
+            "rows_omitted_for_overflow",
+            "Rows left out for overflow and marked: nothing to hold them to, "
+            "no finding.",
+            _set(entry, "not_processed_counts", DROP)
+            | {"not_processed_counts_omitted": True},
+        ),
+        (
+            "categorical_nothing_summed",
+            "No recording summed: zero counts and no variance member, no finding.",
+            _set(
+                _set(_set(entry, f"{classes}/n", 0), f"{classes}/counts", [0] * 7),
+                f"{classes}/mean_summed_variance_pct",
+                DROP,
+            ),
         ),
         (
             "not_processed_counts_short",
-            "One failed recording counted of two.",
-            _set(entry, "not_processed_counts", [load]),
+            "Two failed recordings counted of three, each listed one counted.",
+            _set(three_failed, "not_processed_counts", [load, ica]),
         ),
         (
             "not_processed_counts_extra_skipped",
@@ -6106,7 +6139,8 @@ def summary_checks() -> dict:
         ),
         (
             "not_processed_counts_empty",
-            "No rows in a run where two failed.",
+            "No rows in a run where two failed: each listed recording is "
+            "uncounted, and the failed count differs.",
             _set(entry, "not_processed_counts", []),
         ),
         (
@@ -6141,7 +6175,8 @@ def summary_checks() -> dict:
             "on entry, the summary of the recipe recipe, and compare the findings "
             "with expected: each {word, at}, at a slash path inside the entry, the "
             "distributions first in key order, then categorical in key order, then "
-            "the not_processed_counts rows, then counts/failed and counts/skipped; "
+            "the not_processed_counts rows, then the not_processed entries, then "
+            "counts/failed and counts/skipped; "
             "an empty list passes. Every entry is schema-valid."
         ),
         "cases": [

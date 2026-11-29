@@ -1,7 +1,7 @@
 {
   "format": "nemar.summary-checks.v1",
   "spec": "docs/processing-extensions.md",
-  "description": "The rules of a dataset recipe summary (dataQuality at level dataset) that JSON Schema cannot state. For each case, run the summary checks on entry, the summary of the recipe recipe, and compare the findings with expected: each {word, at}, at a slash path inside the entry, the distributions first in key order, then categorical in key order, then the not_processed_counts rows, then counts/failed and counts/skipped; an empty list passes. Every entry is schema-valid.",
+  "description": "The rules of a dataset recipe summary (dataQuality at level dataset) that JSON Schema cannot state. For each case, run the summary checks on entry, the summary of the recipe recipe, and compare the findings with expected: each {word, at}, at a slash path inside the entry, the distributions first in key order, then categorical in key order, then the not_processed_counts rows, then the not_processed entries, then counts/failed and counts/skipped; an empty list passes. Every entry is schema-valid.",
   "cases": [
     {
       "name": "summary",
@@ -978,7 +978,7 @@
     },
     {
       "name": "not_processed_counts_row_repeated",
-      "covers": "Two rows for one status, code and step, still summing to counts.failed.",
+      "covers": "Two rows for one status, code and step in a run where three failed (one left out of the listing), summing to counts.failed.",
       "recipe": "nemar-ica",
       "entry": {
         "recipe_version": "1.0.0-b1",
@@ -988,9 +988,9 @@
         "record_sha256": "62b17f0b3e9826e9de4000300da6aeeec93d3e66ae37b281cd9e30ebce063396",
         "counts": {
           "passed": 16,
-          "failed": 2,
+          "failed": 3,
           "skipped": 0,
-          "total": 18
+          "total": 19
         },
         "distributions": {
           "icaRank": {
@@ -1055,12 +1055,18 @@
             "step": "ica"
           }
         ],
-        "not_processed_truncated": 0,
+        "not_processed_truncated": 1,
         "not_processed_counts": [
           {
             "status": "failed",
             "code": "load_failed",
             "step": "load",
+            "count": 1
+          },
+          {
+            "status": "failed",
+            "code": "ica_degenerate",
+            "step": "ica",
             "count": 1
           },
           {
@@ -1074,7 +1080,7 @@
       "expected": [
         {
           "word": "not_processed_counts_row_repeated",
-          "at": "not_processed_counts/1"
+          "at": "not_processed_counts/2"
         }
       ]
     },
@@ -1090,9 +1096,9 @@
         "record_sha256": "62b17f0b3e9826e9de4000300da6aeeec93d3e66ae37b281cd9e30ebce063396",
         "counts": {
           "passed": 16,
-          "failed": 2,
+          "failed": 3,
           "skipped": 0,
-          "total": 18
+          "total": 19
         },
         "distributions": {
           "icaRank": {
@@ -1157,7 +1163,7 @@
             "step": "ica"
           }
         ],
-        "not_processed_truncated": 0,
+        "not_processed_truncated": 1,
         "not_processed_counts": [
           {
             "status": "failed",
@@ -1168,6 +1174,12 @@
           {
             "status": "failed",
             "code": "load_failed",
+            "step": "preprocess",
+            "count": 1
+          },
+          {
+            "status": "failed",
+            "code": "ica_degenerate",
             "step": "ica",
             "count": 1
           }
@@ -1176,8 +1188,8 @@
       "expected": []
     },
     {
-      "name": "not_processed_counts_short",
-      "covers": "One failed recording counted of two.",
+      "name": "not_processed_row_uncounted",
+      "covers": "A listed recording stopped at ica whose code is counted only at another step.",
       "recipe": "nemar-ica",
       "entry": {
         "recipe_version": "1.0.0-b1",
@@ -1260,6 +1272,294 @@
             "status": "failed",
             "code": "load_failed",
             "step": "load",
+            "count": 1
+          },
+          {
+            "status": "failed",
+            "code": "ica_degenerate",
+            "step": "preprocess",
+            "count": 1
+          }
+        ]
+      },
+      "expected": [
+        {
+          "word": "not_processed_row_uncounted",
+          "at": "not_processed/1"
+        }
+      ]
+    },
+    {
+      "name": "rows_omitted_for_overflow",
+      "covers": "Rows left out for overflow and marked: nothing to hold them to, no finding.",
+      "recipe": "nemar-ica",
+      "entry": {
+        "recipe_version": "1.0.0-b1",
+        "dataset_version": "1.0.4",
+        "input_kind": "zarr",
+        "profile": "serving",
+        "record_sha256": "62b17f0b3e9826e9de4000300da6aeeec93d3e66ae37b281cd9e30ebce063396",
+        "counts": {
+          "passed": 16,
+          "failed": 2,
+          "skipped": 0,
+          "total": 18
+        },
+        "distributions": {
+          "icaRank": {
+            "n": 16,
+            "of": 18,
+            "unit": "count",
+            "description": "Rank of the data the decomposition ran on.",
+            "min": 55,
+            "median": 62.0,
+            "max": 64,
+            "histogram": {
+              "edges": [0, 8, 16, 24, 32, 40, 48, 56, 64],
+              "counts": [0, 0, 0, 0, 0, 0, 1, 15],
+              "underflow": 0,
+              "overflow": 0
+            }
+          },
+          "icaIterations": {
+            "n": 16,
+            "of": 18,
+            "unit": "count",
+            "description": "Iterations the decomposition took to converge.",
+            "min": 388,
+            "median": 473.0,
+            "max": 1000,
+            "histogram": {
+              "edges": [0, 50, 100, 250, 500, 1000, 2000],
+              "counts": [0, 0, 0, 9, 5, 2],
+              "underflow": 0,
+              "overflow": 0
+            }
+          }
+        },
+        "observed_range": {
+          "icaRank": {
+            "min": 55,
+            "max": 64
+          }
+        },
+        "categorical": {
+          "nemar-quality:dominantClass": {
+            "classifier": "ICLabel",
+            "categories": ["Brain", "Muscle", "Eye", "Heart", "Line Noise", "Channel Noise", "Other"],
+            "counts": [402, 118, 57, 9, 21, 38, 379],
+            "mean_summed_variance_pct": [58.4, 15.1, 10.6, 0.6, 2.2, 3.4, 9.7],
+            "n": 16,
+            "unit": "components",
+            "description": "Independent components counted by their most probable ICLabel class, summed over the recordings."
+          }
+        },
+        "not_processed": [
+          {
+            "path": "sub-002/eeg/sub-002_task-FaceRecognition_eeg.set",
+            "status": "failed",
+            "code": "load_failed",
+            "step": "load"
+          },
+          {
+            "path": "sub-013/eeg/sub-013_task-FaceRecognition_eeg.set",
+            "status": "failed",
+            "code": "ica_degenerate",
+            "step": "ica"
+          }
+        ],
+        "not_processed_truncated": 0,
+        "not_processed_counts_omitted": true
+      },
+      "expected": []
+    },
+    {
+      "name": "categorical_nothing_summed",
+      "covers": "No recording summed: zero counts and no variance member, no finding.",
+      "recipe": "nemar-ica",
+      "entry": {
+        "recipe_version": "1.0.0-b1",
+        "dataset_version": "1.0.4",
+        "input_kind": "zarr",
+        "profile": "serving",
+        "record_sha256": "62b17f0b3e9826e9de4000300da6aeeec93d3e66ae37b281cd9e30ebce063396",
+        "counts": {
+          "passed": 16,
+          "failed": 2,
+          "skipped": 0,
+          "total": 18
+        },
+        "distributions": {
+          "icaRank": {
+            "n": 16,
+            "of": 18,
+            "unit": "count",
+            "description": "Rank of the data the decomposition ran on.",
+            "min": 55,
+            "median": 62.0,
+            "max": 64,
+            "histogram": {
+              "edges": [0, 8, 16, 24, 32, 40, 48, 56, 64],
+              "counts": [0, 0, 0, 0, 0, 0, 1, 15],
+              "underflow": 0,
+              "overflow": 0
+            }
+          },
+          "icaIterations": {
+            "n": 16,
+            "of": 18,
+            "unit": "count",
+            "description": "Iterations the decomposition took to converge.",
+            "min": 388,
+            "median": 473.0,
+            "max": 1000,
+            "histogram": {
+              "edges": [0, 50, 100, 250, 500, 1000, 2000],
+              "counts": [0, 0, 0, 9, 5, 2],
+              "underflow": 0,
+              "overflow": 0
+            }
+          }
+        },
+        "observed_range": {
+          "icaRank": {
+            "min": 55,
+            "max": 64
+          }
+        },
+        "categorical": {
+          "nemar-quality:dominantClass": {
+            "classifier": "ICLabel",
+            "categories": ["Brain", "Muscle", "Eye", "Heart", "Line Noise", "Channel Noise", "Other"],
+            "counts": [0, 0, 0, 0, 0, 0, 0],
+            "n": 0,
+            "unit": "components",
+            "description": "Independent components counted by their most probable ICLabel class, summed over the recordings."
+          }
+        },
+        "not_processed": [
+          {
+            "path": "sub-002/eeg/sub-002_task-FaceRecognition_eeg.set",
+            "status": "failed",
+            "code": "load_failed",
+            "step": "load"
+          },
+          {
+            "path": "sub-013/eeg/sub-013_task-FaceRecognition_eeg.set",
+            "status": "failed",
+            "code": "ica_degenerate",
+            "step": "ica"
+          }
+        ],
+        "not_processed_truncated": 0,
+        "not_processed_counts": [
+          {
+            "status": "failed",
+            "code": "load_failed",
+            "step": "load",
+            "count": 1
+          },
+          {
+            "status": "failed",
+            "code": "ica_degenerate",
+            "step": "ica",
+            "count": 1
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "not_processed_counts_short",
+      "covers": "Two failed recordings counted of three, each listed one counted.",
+      "recipe": "nemar-ica",
+      "entry": {
+        "recipe_version": "1.0.0-b1",
+        "dataset_version": "1.0.4",
+        "input_kind": "zarr",
+        "profile": "serving",
+        "record_sha256": "62b17f0b3e9826e9de4000300da6aeeec93d3e66ae37b281cd9e30ebce063396",
+        "counts": {
+          "passed": 16,
+          "failed": 3,
+          "skipped": 0,
+          "total": 19
+        },
+        "distributions": {
+          "icaRank": {
+            "n": 16,
+            "of": 18,
+            "unit": "count",
+            "description": "Rank of the data the decomposition ran on.",
+            "min": 55,
+            "median": 62.0,
+            "max": 64,
+            "histogram": {
+              "edges": [0, 8, 16, 24, 32, 40, 48, 56, 64],
+              "counts": [0, 0, 0, 0, 0, 0, 1, 15],
+              "underflow": 0,
+              "overflow": 0
+            }
+          },
+          "icaIterations": {
+            "n": 16,
+            "of": 18,
+            "unit": "count",
+            "description": "Iterations the decomposition took to converge.",
+            "min": 388,
+            "median": 473.0,
+            "max": 1000,
+            "histogram": {
+              "edges": [0, 50, 100, 250, 500, 1000, 2000],
+              "counts": [0, 0, 0, 9, 5, 2],
+              "underflow": 0,
+              "overflow": 0
+            }
+          }
+        },
+        "observed_range": {
+          "icaRank": {
+            "min": 55,
+            "max": 64
+          }
+        },
+        "categorical": {
+          "nemar-quality:dominantClass": {
+            "classifier": "ICLabel",
+            "categories": ["Brain", "Muscle", "Eye", "Heart", "Line Noise", "Channel Noise", "Other"],
+            "counts": [402, 118, 57, 9, 21, 38, 379],
+            "mean_summed_variance_pct": [58.4, 15.1, 10.6, 0.6, 2.2, 3.4, 9.7],
+            "n": 16,
+            "unit": "components",
+            "description": "Independent components counted by their most probable ICLabel class, summed over the recordings."
+          }
+        },
+        "not_processed": [
+          {
+            "path": "sub-002/eeg/sub-002_task-FaceRecognition_eeg.set",
+            "status": "failed",
+            "code": "load_failed",
+            "step": "load"
+          },
+          {
+            "path": "sub-013/eeg/sub-013_task-FaceRecognition_eeg.set",
+            "status": "failed",
+            "code": "ica_degenerate",
+            "step": "ica"
+          }
+        ],
+        "not_processed_truncated": 1,
+        "not_processed_counts": [
+          {
+            "status": "failed",
+            "code": "load_failed",
+            "step": "load",
+            "count": 1
+          },
+          {
+            "status": "failed",
+            "code": "ica_degenerate",
+            "step": "ica",
             "count": 1
           }
         ]
@@ -1381,7 +1681,7 @@
     },
     {
       "name": "not_processed_counts_empty",
-      "covers": "No rows in a run where two failed.",
+      "covers": "No rows in a run where two failed: each listed recording is uncounted, and the failed count differs.",
       "recipe": "nemar-ica",
       "entry": {
         "recipe_version": "1.0.0-b1",
@@ -1462,6 +1762,14 @@
         "not_processed_counts": []
       },
       "expected": [
+        {
+          "word": "not_processed_row_uncounted",
+          "at": "not_processed/0"
+        },
+        {
+          "word": "not_processed_row_uncounted",
+          "at": "not_processed/1"
+        },
         {
           "word": "not_processed_counts_differ",
           "at": "counts/failed"
@@ -1590,6 +1898,10 @@
         {
           "word": "not_processed_counts_row_repeated",
           "at": "not_processed_counts/1"
+        },
+        {
+          "word": "not_processed_row_uncounted",
+          "at": "not_processed/1"
         },
         {
           "word": "not_processed_counts_differ",

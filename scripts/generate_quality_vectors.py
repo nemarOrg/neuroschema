@@ -516,6 +516,13 @@ def namespace_verdicts() -> list[tuple]:
     ]
 
 
+def _without_rows(summary: dict) -> dict:
+    """The summary with nemar-floor's not_processed_counts left out."""
+    out = copy.deepcopy(summary)
+    del out["recipes"]["nemar-floor"]["not_processed_counts"]
+    return out
+
+
 def signal_verdicts() -> list[tuple]:
     """The signal axis (dataQuality and qualityMetric) members of 0.8.0."""
     metric = {
@@ -618,6 +625,43 @@ def signal_verdicts() -> list[tuple]:
                 f"{floor}/not_processed_counts/0/step",
                 None,
             ),
+        ),
+        (
+            DATA_QUALITY,
+            "signal_nothing_summed",
+            "Class totals with no recording summed and no variance member.",
+            _edited(
+                summary,
+                classes,
+                {k: v for k, v in totals.items() if k != "mean_summed_variance_pct"}
+                | {"n": 0, "counts": [0] * 7},
+            ),
+        ),
+        (
+            DATA_QUALITY,
+            "signal_variance_when_nothing_summed",
+            "A variance member, even null, with no recording summed.",
+            _edited(
+                summary,
+                classes,
+                totals | {"n": 0, "counts": [0] * 7, "mean_summed_variance_pct": None},
+            ),
+        ),
+        (
+            DATA_QUALITY,
+            "signal_rows_omitted_for_overflow",
+            "Rows left out for overflow, marked.",
+            _edited(
+                _without_rows(summary),
+                f"{floor}/not_processed_counts_omitted",
+                True,
+            ),
+        ),
+        (
+            DATA_QUALITY,
+            "signal_rows_and_omitted_marker",
+            "The overflow marker beside the rows.",
+            _edited(summary, f"{floor}/not_processed_counts_omitted", True),
         ),
         (
             DATA_QUALITY,
