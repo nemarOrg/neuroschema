@@ -1,12 +1,13 @@
 # Quality Axes
 
-neuroschema 0.7.0 defines the words a quality surface uses for the state of one element,
+neuroschema (from 0.7.0) defines the words a quality surface uses for the state of one element,
 the shape of one element's result,
 and three closed extension namespaces that carry those results:
 `metadataQuality` (metadata completeness),
 `annotationQuality` (events and Hierarchical Event Descriptors, HED)
 and `conformance` (the pinned Brain Imaging Data Structure (BIDS) validator's result).
-The signal axis is `dataQuality` ([Processing Extensions](processing-extensions.md)), unchanged.
+The signal axis is `dataQuality` ([Processing Extensions](processing-extensions.md));
+0.8.0 adds the members it needs, described in [Signal axis](#signal-axis).
 The axes are reported side by side and never combined: no namespace holds a score, a grade or a percentage.
 
 This page is the normative text for `qualityState`, `qualityItemResult`, `qualityProvenance`,
@@ -96,7 +97,7 @@ an empty list passes.
   An unmeasured row may leave both null;
 - `record`: one document per recording; each row is that recording's class, with `with` and `of` null and no `counts`.
 
-The two shapes are identical in 0.7.0 except `level`.
+The two shapes are identical except `level`.
 `conformance` has a dataset level only.
 
 ## Provenance
@@ -140,7 +141,7 @@ C2 (HED is declared and present) and C3 (the HED is valid).
 Members: those of `metadataQuality`, and an optional `hed` block,
 `{validator_version, schema_versions}`, that names the HED validator's version (or null)
 and the HED schema versions the dataset declares, at most 16.
-How much and how richly a dataset is annotated (C4 and C5) is not defined in 0.7.0.
+How much and how richly a dataset is annotated (C4 and C5) is not defined yet.
 
 ### conformance
 
@@ -173,18 +174,39 @@ the issue object is closed, so a `path`, `file` or `message` member is refused,
 and `code` and `sub_code` are identifiers, not prose.
 A dataset's file names and the validator's messages stay with the validator's own report.
 
-## Deprecated
+## Signal axis
 
-`nemar.processed` and `nemar.hed_annotation` are deprecated in 0.7.0 and removed in 0.8.0:
-nothing writes or reads them, and quality is reported by `metadataQuality`, `annotationQuality` and `dataQuality`.
-Documents that carry them stay valid in 0.7.0.
+The signal axis is the `dataQuality` namespace, not a fourth quality namespace:
+its rows are recipe metrics and their distributions, not item rows.
+0.8.0 gives it what a quality surface needs to draw it beside the other axes,
+each member optional so stored records stay valid
+([Processing Extensions, Signal axis members](processing-extensions.md#signal-axis-members-080)):
+
+- `direction` on each `qualityMetric`: `higher_better`, `lower_better` or `none`.
+  It says which way is better, never where good starts: it is descriptive, not a threshold.
+- coverage on each dataset distribution: `of`, the recordings the metric applies to,
+  so a page says "`n` of `of`" as it does for an item row's `with` of `of`.
+- class totals in `categorical`, first for the ICLabel classes:
+  per class, the components counted and the mean over recordings of the variance they account for.
+- `step` on each not-processed recording and the uncapped aggregate `not_processed_counts`,
+  so a page can say how many recordings one step stopped (for example, the step that places electrode positions) even when the listing by path is capped.
+  A run with more than 64 distinct rows writes `not_processed_counts_omitted: true` instead,
+  so a page tells it from a summary written before 0.8.0.
+
+The summary checks (`nemar.summary-checks.v1`) hold these members to one another and to the run's counts.
+
+## Removed
+
+`nemar.processed` and `nemar.hed_annotation`, deprecated in 0.7.0, are removed in 0.8.0:
+nothing wrote or read them, and quality is reported by `metadataQuality`, `annotationQuality` and `dataQuality`.
+The `nemar` namespace's root stays open, so a document that still carries them stays valid, unchecked.
 
 ## Vectors
 
 `scripts/generate_quality_vectors.py` writes the three files in `quality/vectors/`;
 `--check` fails when a committed file differs.
 
-- `quality-verdicts.v1.json` (`nemar.quality-verdicts.v1`): instances of each quality schema with jsonschema's verdict,
+- `quality-verdicts.v1.json` (`nemar.quality-verdicts.v1`): instances of each quality schema, and of `qualityMetric` and `dataQuality` for the signal axis members, with jsonschema's verdict,
   on the binary64 reading JavaScript's `JSON.parse` gives.
   `schema` is a path under `schema/`; only `valid` binds an implementation.
   `scripts/ajv/check.ts` replays it with ajv in strict mode.

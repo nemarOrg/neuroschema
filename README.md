@@ -67,7 +67,7 @@ schema/
 views/
   registry.json                    # View kinds, transforms, algorithms, formats, reserved dimensions, caps
   montages/                        # Standard montages for nemar.sensor-labels.v1, with PROVENANCE.json
-  vectors/                         # Test vectors for the view algorithms, models, preset checks and verdicts
+  vectors/                         # Test vectors for the view algorithms, models, preset, record and summary checks and verdicts
 quality/
   vectors/                         # Quality verdicts, item-check and conformance-check vectors
 src/neuroschema/
@@ -75,9 +75,10 @@ src/neuroschema/
   ijson.py                         # The I-JSON reader every JSON text goes through
   records.py                       # The record checks a dataQuality entry's cross-field rules need
   quality.py                       # The item and conformance checks no schema can state
+  summary.py                       # The summary checks a dataQuality summary's cross-field rules need
   views/                           # Python references: registry, digest, models, presets, sensor maps, activations
 scripts/
-  generate_kind_vectors.py         # Writes the generic-kind model, preset-check and verdict vectors
+  generate_kind_vectors.py         # Writes the generic-kind model, preset-, record- and summary-check and verdict vectors
   generate_quality_vectors.py      # Writes the quality verdict, item-check and conformance-check vectors
   generate_view_vectors.py         # Writes the sensor-field and sensor-layout vectors from eegprep
   generate_ic_activity_vectors.py  # Writes the nemar.ic-activity.v1 vectors from frozen inputs
@@ -125,7 +126,7 @@ bun install --frozen-lockfile --cwd scripts/ajv && bun scripts/ajv/check.ts
 
 ## Version
 
-Current: **0.7.0** (pre-1.0: a MINOR bump marks a breaking change or a new extension namespace; a PATCH bump marks an additive optional field or a doc fix; 1.0.0 only when the schema is completely stable)
+Current: **0.8.0** (pre-1.0: a MINOR bump marks a breaking change or a new extension namespace; a PATCH bump marks an additive optional field or a doc fix; 1.0.0 only when the schema is completely stable)
 
 JSON Schema draft: **2020-12**
 

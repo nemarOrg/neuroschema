@@ -1,5 +1,5 @@
 """The quality namespaces metadataQuality, annotationQuality and conformance
-(0.7.0), the deprecated nemar booleans, and docs/quality-axes.md.
+(0.7.0), the nemar booleans removed in 0.8.0, and docs/quality-axes.md.
 
 Validates the examples and inline mutations of them against the schema files.
 No mocks. Expected failures are asserted as (validator, path) pairs so a
@@ -263,21 +263,17 @@ def test_passed_means_no_error(errors, passed, valid):
     assert found == (set() if valid else {("const", "passed")})
 
 
-# ── The deprecated nemar booleans ─────────────────────────────────────────
+# ── The removed nemar booleans ────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("member", ["processed", "hed_annotation"])
-def test_the_booleans_are_deprecated_and_still_valid(member):
+def test_the_booleans_are_removed_and_documents_stay_valid(member):
+    """Deprecated in 0.7.0, removed in 0.8.0: the open root still accepts a
+    document that carries one, unchecked."""
     schema = json.loads((EXTENSIONS / "nemar.schema.json").read_text())
-    prop = schema["properties"][member]
-    assert prop["deprecated"] is True
-    assert prop["type"] == ["boolean", "null"]
-    assert prop["description"].startswith(
-        "Deprecated in 0.7.0 and removed in 0.8.0: nothing writes or reads it; "
-        "quality is reported by the metadataQuality, annotationQuality and "
-        "dataQuality namespaces."
-    )
-    for value in (True, False, None):
+    assert member not in schema["properties"]
+    assert schema["additionalProperties"] is True
+    for value in (True, False, None, "anything"):
         doc = {"nemar": {member: value}}
         assert (
             validate_document(doc, EXTENSIONS / "extensionsContainer.schema.json") == []

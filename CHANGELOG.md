@@ -5,9 +5,36 @@ While the schema is pre-1.0, a MINOR bump marks a breaking change or a new exten
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-28
+
+The signal axis members of `dataQuality` and `qualityMetric`, and the removal announced in 0.7.0 (nemarOrg/neuroschema#42, part of nemarOrg/nemar-cli#2524).
+A MINOR release because it removes two fields (`.rules/schema-design.md` Versioning).
+Every document valid under 0.7.0 stays valid: the new members are optional, and the `nemar` namespace's root is open, so a document that still carries a removed field is accepted, unchecked.
+
+### Added
+
+- `qualityMetric.direction` (optional): `higher_better`, `lower_better` or `none`, whether a larger value is better, a smaller one, or neither. Descriptive, not a threshold; a reader of a metric stored without it falls back to its own inventory.
+- `dataQuality` dataset level, each optional so a stored summary stays valid:
+  - `of` on each distribution: the recordings the metric applies to in this run (the coverage denominator), counted before any failed; a reader of a summary without it takes `counts.total`;
+  - `categorical` on the recipe summary: class totals per categorical metric, keyed by metric name, each a closed `categoricalSummary` of `classifier` (or null), `categories` (at most 64, printable ASCII; ICLabel's seven in its order when `classifier` is `ICLabel`, as in `content.nemar.ic-classes.v1`), `counts`, `mean_summed_variance_pct` (the mean over recordings of each recording's summed variance, or null for a metric with no variance; present exactly when `n` is at least 1, which the schema states), `n` recordings summed, `unit` and `description`; first used for the ICLabel classes (`nemar-quality:dominantClass`);
+  - `step` on each `not_processed` entry: the recipe step that failed or skipped the recording, or null;
+  - `not_processed_counts` on the recipe summary: every not-processed recording counted by `{status, code, step}`, at most 64 closed rows, with no cap by path;
+  - `not_processed_counts_omitted` (`true` only) on the recipe summary: a run with more than 64 distinct rows leaves the rows out and says so, so a reader tells it from a summary written before 0.8.0; the schema refuses it beside `not_processed_counts`.
+- `neuroschema.summary.check_summary(entry)` (`nemar.summary-checks.v1`): the rules of a dataset recipe summary no schema can state, `of_below_values`, `of_exceeds_total`, `categorical_length_mismatch`, `categorical_n_exceeds_passed`, `not_processed_counts_row_repeated`, `not_processed_row_uncounted` (a listed recording whose status, code and step no row counts) and `not_processed_counts_differ`, with `views/vectors/summary-checks.v1.json` (written by `scripts/generate_kind_vectors.py`) and an entry in `views/registry.json` `algorithms`.
+- Signal axis verdicts in `quality/vectors/quality-verdicts.v1.json` (each new member valid, and refused for `direction: "up"`, `of: -1`, a category ending in a space, an ICLabel category it does not have, 65 not-processed rows, a variance member with no recording summed, the overflow marker beside the rows and a `checkpoints` member), replayed by `scripts/ajv/check.ts`.
+- `docs/processing-extensions.md` (Summary checks; Signal axis members) and `docs/quality-axes.md` (Signal axis); the examples carry the members (`examples/dataset-ds002718-processing.json`, and `direction` on the metrics of `examples/record-ds002718-processing.json` and `examples/views/dataquality-record-nemar-ica.json`).
+
 ### Changed
 
 - The sensor-field and sensor-layout vectors are regenerated with eegprep at `4df5bbe8` (sccn/eegprep#832, which also carries the `topoplot` changes of sccn/eegprep#697), the eegprep commit nemar-process moves its images to (nemarOrg/nemar-process#123), in place of `871bc7f8`; the `vectors` dependency group pins it. Every number in both files is identical to the previous vectors: only the recorded reference commit changes. Released on the 0.6 line as 0.6.2. `docs/views/sensor-field.md` and `docs/views/sensor-layout.md` name the new commit.
+
+### Removed
+
+- `nemar.processed` and `nemar.hed_annotation`, deprecated in 0.7.0: nothing wrote or read them, and quality is reported by the `metadataQuality`, `annotationQuality` and `dataQuality` namespaces. A document that carries them stays valid, unchecked.
+
+### Not added
+
+- No per-checkpoint counts on the dataset recipe summary: `extensions.processing` already carries each checkpoint's counts for the same run, so a `checkpoints` member is refused.
 
 ## [0.7.0] - 2026-11-28
 

@@ -3,14 +3,17 @@
 Writes ``views/vectors/kinds-models.v1.json`` (each case's model, from the
 Python reference ``neuroschema.views.build_model``),
 ``views/vectors/preset-checks.v1.json`` (each preset case's outcome, from
-``neuroschema.views.presets.check_preset``) and
+``neuroschema.views.presets.check_preset``),
 ``views/vectors/kinds-verdicts.v1.json`` (each instance's verdict, from
-jsonschema, on the binary64 reading). ``docs/views/generic-kinds.md`` and
+jsonschema, on the binary64 reading), ``views/vectors/record-checks.v1.json``
+(from ``neuroschema.records.check_record``) and
+``views/vectors/summary-checks.v1.json`` (from
+``neuroschema.summary.check_summary``). ``docs/views/generic-kinds.md`` and
 ``docs/views/presets.md`` say how a renderer replays them.
 
 Usage::
 
-    uv run python scripts/generate_kind_vectors.py           # write the three files
+    uv run python scripts/generate_kind_vectors.py           # write the files
     uv run python scripts/generate_kind_vectors.py --check   # fail if any differs
 """
 
@@ -27,6 +30,7 @@ from pathlib import Path
 
 from neuroschema.ijson import FORBIDDEN
 from neuroschema.records import RECORD_CHECKS_FORMAT, check_record
+from neuroschema.summary import SUMMARY_CHECKS_FORMAT, check_summary
 from neuroschema.views import load_registry
 from neuroschema.views.models import (
     MODELS_FORMAT,
@@ -52,6 +56,8 @@ VERDICTS_PATH = ROOT / "views" / "vectors" / "kinds-verdicts.v1.json"
 VERDICTS_FORMAT = "nemar.kinds-verdicts.v1"
 PRESET_CHECKS_PATH = ROOT / "views" / "vectors" / "preset-checks.v1.json"
 RECORD_CHECKS_PATH = ROOT / "views" / "vectors" / "record-checks.v1.json"
+SUMMARY_CHECKS_PATH = ROOT / "views" / "vectors" / "summary-checks.v1.json"
+DATASET_EXAMPLE = ROOT / "examples" / "dataset-ds002718-processing.json"
 SPEC = "docs/views/generic-kinds.md"
 HISTOGRAM_CONTENT = "content.nemar.histogram.v1.schema.json"
 IC_CLASSES_CONTENT = "content.nemar.ic-classes.v1.schema.json"
@@ -6006,6 +6012,186 @@ def record_checks() -> dict:
     }
 
 
+def summary_checks() -> dict:
+    """nemar.summary-checks.v1: the nemar-ica summary of the dataset example,
+    and the cross-field rules of a dataset recipe summary the schema cannot
+    state (coverage, class totals, not-processed counts)."""
+    document = json.loads(DATASET_EXAMPLE.read_text(encoding="utf-8"))
+    entry = document["extensions"]["dataQuality"]["recipes"]["nemar-ica"]
+    rank = "distributions/icaRank"
+    classes = "categorical/nemar-quality:dominantClass"
+    load, ica = entry["not_processed_counts"]
+    before = _set(_set(entry, "categorical", DROP), "not_processed_counts", DROP)
+    for name in before["distributions"]:
+        before = _set(before, f"distributions/{name}/of", DROP)
+    for index in range(len(before["not_processed"])):
+        before = _set(before, f"not_processed/{index}/step", DROP)
+    skipped = {"status": "skipped", "code": "no_eeg", "step": None, "count": 1}
+    # Three failed, one of them left out of the listing by its cap.
+    three_failed = _set(
+        _set(entry, "counts", entry["counts"] | {"failed": 3, "total": 19}),
+        "not_processed_truncated",
+        1,
+    )
+    cases = [
+        ("summary", "The example's nemar-ica summary: no finding.", entry),
+        (
+            "summary_before_0_8_0",
+            "A summary stored before 0.8.0, with none of the members: no finding.",
+            before,
+        ),
+        (
+            "of_below_values",
+            "16 values of a metric that applies to 15 recordings.",
+            _set(entry, f"{rank}/of", 15),
+        ),
+        (
+            "of_below_values_by_missing",
+            "16 values and 1 missing of 16: the missing value counts against of.",
+            _set(_set(entry, f"{rank}/histogram/missing", 1), f"{rank}/of", 16),
+        ),
+        (
+            "of_equals_values_and_missing",
+            "16 values and 1 missing of 17: no finding.",
+            _set(_set(entry, f"{rank}/histogram/missing", 1), f"{rank}/of", 17),
+        ),
+        (
+            "of_exceeds_total",
+            "A metric that applies to 19 recordings of a run that discovered 18.",
+            _set(entry, f"{rank}/of", 19),
+        ),
+        (
+            "categorical_counts_short",
+            "Six counts for seven categories.",
+            _set(
+                entry,
+                f"{classes}/counts",
+                entry["categorical"]["nemar-quality:dominantClass"]["counts"][:6],
+            ),
+        ),
+        (
+            "categorical_variance_short",
+            "Six mean variances for seven categories.",
+            _set(
+                entry,
+                f"{classes}/mean_summed_variance_pct",
+                entry["categorical"]["nemar-quality:dominantClass"][
+                    "mean_summed_variance_pct"
+                ][:6],
+            ),
+        ),
+        (
+            "categorical_variance_null",
+            "No variance: only the counts are held to the categories, no finding.",
+            _set(entry, f"{classes}/mean_summed_variance_pct", None),
+        ),
+        (
+            "categorical_n_exceeds_passed",
+            "17 recordings summed in a run where 16 passed.",
+            _set(entry, f"{classes}/n", 17),
+        ),
+        (
+            "not_processed_counts_row_repeated",
+            "Two rows for one status, code and step in a run where three failed "
+            "(one left out of the listing), summing to counts.failed.",
+            _set(three_failed, "not_processed_counts", [load, ica, load]),
+        ),
+        (
+            "rows_differ_by_step",
+            "Two rows with one status and code and two steps: no finding.",
+            _set(
+                three_failed,
+                "not_processed_counts",
+                [load, load | {"step": "preprocess"}, ica],
+            ),
+        ),
+        (
+            "not_processed_row_uncounted",
+            "A listed recording stopped at ica whose code is counted only at "
+            "another step.",
+            _set(entry, "not_processed_counts", [load, ica | {"step": "preprocess"}]),
+        ),
+        (
+            "rows_omitted_for_overflow",
+            "Rows left out for overflow and marked: nothing to hold them to, "
+            "no finding.",
+            _set(entry, "not_processed_counts", DROP)
+            | {"not_processed_counts_omitted": True},
+        ),
+        (
+            "categorical_nothing_summed",
+            "No recording summed: zero counts and no variance member, no finding.",
+            _set(
+                _set(_set(entry, f"{classes}/n", 0), f"{classes}/counts", [0] * 7),
+                f"{classes}/mean_summed_variance_pct",
+                DROP,
+            ),
+        ),
+        (
+            "not_processed_counts_short",
+            "Two failed recordings counted of three, each listed one counted.",
+            _set(three_failed, "not_processed_counts", [load, ica]),
+        ),
+        (
+            "not_processed_counts_extra_skipped",
+            "A skipped row in a run that skipped none.",
+            _set(entry, "not_processed_counts", [load, ica, skipped]),
+        ),
+        (
+            "not_processed_counts_empty",
+            "No rows in a run where two failed: each listed recording is "
+            "uncounted, and the failed count differs.",
+            _set(entry, "not_processed_counts", []),
+        ),
+        (
+            "every_finding_in_order",
+            "Every word at once: distributions, then categorical, then the rows, "
+            "then the counts by status, each item's words in order.",
+            _set(
+                _set(
+                    _set(
+                        _set(
+                            _set(entry, f"{rank}/of", 19),
+                            f"{rank}/histogram/missing",
+                            4,
+                        ),
+                        f"{classes}/n",
+                        17,
+                    ),
+                    f"{classes}/counts",
+                    [1, 2, 3],
+                ),
+                "not_processed_counts",
+                [load, load, skipped],
+            ),
+        ),
+    ]
+    return {
+        "format": SUMMARY_CHECKS_FORMAT,
+        "spec": "docs/processing-extensions.md",
+        "description": (
+            "The rules of a dataset recipe summary (dataQuality at level dataset) "
+            "that JSON Schema cannot state. For each case, run the summary checks "
+            "on entry, the summary of the recipe recipe, and compare the findings "
+            "with expected: each {word, at}, at a slash path inside the entry, the "
+            "distributions first in key order, then categorical in key order, then "
+            "the not_processed_counts rows, then the not_processed entries, then "
+            "counts/failed and counts/skipped; "
+            "an empty list passes. Every entry is schema-valid."
+        ),
+        "cases": [
+            {
+                "name": name,
+                "covers": covers,
+                "recipe": "nemar-ica",
+                "entry": body,
+                "expected": check_summary(body),
+            }
+            for name, covers, body in cases
+        ],
+    }
+
+
 def render() -> dict[Path, str]:
     """The text of each vectors file, and of each file of the example's product."""
     out = {
@@ -6015,6 +6201,7 @@ def render() -> dict[Path, str]:
             (VERDICTS_PATH, verdicts()),
             (PRESET_CHECKS_PATH, preset_checks()),
             (RECORD_CHECKS_PATH, record_checks()),
+            (SUMMARY_CHECKS_PATH, summary_checks()),
         )
     }
     for location, data in example_product().items():
