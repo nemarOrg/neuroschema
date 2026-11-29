@@ -75,6 +75,7 @@ src/neuroschema/
   ijson.py                         # The I-JSON reader every JSON text goes through
   records.py                       # The record checks a dataQuality entry's cross-field rules need
   quality.py                       # The item and conformance checks no schema can state
+  summary.py                       # The summary checks (check_summary) a dataQuality summary's cross-field rules need
   views/                           # Python references: registry, digest, models, presets, sensor maps, activations
 scripts/
   generate_kind_vectors.py         # Writes the generic-kind model, preset-, record- and summary-check and verdict vectors
