@@ -396,15 +396,35 @@
         "not_processed_counts": {
           "type": "array",
           "maxItems": 64,
-          "description": "Every recording that failed or was skipped, counted by status, code and step, with no cap by path: the aggregate not_processed lists by path only up to its cap. Optional, so a summary stored before 0.8.0 stays valid. The writer's rules (docs/processing-extensions.md, Summary checks): no two rows share status, code and step, and the rows of each status sum to counts.<status>. A run with more than 64 distinct rows does not write the member.",
+          "description": "Every recording that failed or was skipped, counted by status, code and step, with no cap by path: the aggregate not_processed lists by path only up to its cap. Optional, so a summary stored before 0.8.0 stays valid. The writer's rules (docs/processing-extensions.md, Summary checks): no two rows share status, code and step, and the rows of each status sum to counts.<status>. A run with more than 64 distinct rows does not write the member and writes not_processed_counts_omitted instead, so a reader tells it from a summary written before 0.8.0.",
           "items": {
             "$ref": "../extensions/dataQuality.schema.json#/$defs/notProcessedCount"
           }
+        },
+        "not_processed_counts_omitted": {
+          "const": true,
+          "description": "Present, and true, when the run had more than 64 distinct status, code and step rows and so left not_processed_counts out; never beside not_processed_counts. Absent with not_processed_counts also absent means a summary written before 0.8.0."
         }
       },
       "allOf": [
         {
           "$ref": "../definitions/processingTypes.schema.json#/$defs/inputProfilePairing"
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "not_processed_counts_omitted"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "not_processed_counts"
+              ]
+            }
+          },
+          "description": "Rows left out for overflow and rows written exclude each other."
         }
       ],
       "additionalProperties": false
@@ -520,12 +540,11 @@
     },
     "categoricalSummary": {
       "type": "object",
-      "description": "The totals of one categorical metric over the recordings of one run: for each category, the count summed over the recordings summed (n). For ICLabel class totals, counts[i] is the number of independent components whose most probable class is category i, summed over the recordings' nemar.ic-classes views (content.nemar.ic-classes.v1). The writer's rules (docs/processing-extensions.md, Summary checks): counts and mean_summed_variance_pct have one entry per category, and n is at most counts.passed.",
+      "description": "The totals of one categorical metric over the recordings of one run: for each category, the count summed over the recordings summed (n). For ICLabel class totals, counts[i] is the number of independent components whose most probable class is category i, summed over the recordings' nemar.ic-classes views (content.nemar.ic-classes.v1). mean_summed_variance_pct is present exactly when n is at least 1. The writer's rules (docs/processing-extensions.md, Summary checks): counts and mean_summed_variance_pct have one entry per category, and n is at most counts.passed.",
       "required": [
         "classifier",
         "categories",
         "counts",
-        "mean_summed_variance_pct",
         "n",
         "unit",
         "description"
@@ -574,7 +593,7 @@
           "items": {
             "type": "number"
           },
-          "description": "For each category, in category order, the mean over the n recordings of each recording's summed_variance_pct for that category (a sum of per-recording sums would mean nothing); null when the metric has no variance."
+          "description": "For each category, in category order, the mean over the n recordings of each recording's summed_variance_pct for that category (a sum of per-recording sums would mean nothing); null when the metric has no variance. Required when n is at least 1 and omitted when n is 0, so null means only that the metric has no variance, never that no recording was summed."
         },
         "n": {
           "type": "integer",
@@ -648,6 +667,32 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "n": {
+                "const": 0
+              }
+            },
+            "required": [
+              "n"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "mean_summed_variance_pct"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "mean_summed_variance_pct"
+            ]
+          },
+          "description": "With no recording summed (n is 0) there is no mean, so mean_summed_variance_pct is omitted; otherwise it is required, and null says the metric has no variance."
         }
       ],
       "additionalProperties": false
