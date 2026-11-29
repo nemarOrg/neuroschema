@@ -3,7 +3,7 @@
 The scalp map of one value per sensor: EEGLAB's `topoplot` map, interpolated from a two-dimensional layout of the sensors onto a 67-by-67 grid and masked at the head.
 This page is normative for the algorithm and for the kind `nemar.sensor-field` version 1 that draws with it.
 [`views/vectors/sensor-field.v1.json`](../../views/vectors/sensor-field.v1.json) holds the cases every implementation reproduces, and `neuroschema.views.sensor_field.sensor_field` is the Python reference (install the `views` extra).
-The vectors come from eegprep's `topoplot` at commit `871bc7f8a03b6d925330c598e8dcd18b835614d3`, the reference implementation.
+The vectors come from eegprep's `topoplot` at commit `4df5bbe8cd4adcdcc9e1235b59d05854338778f4`, the reference implementation.
 Where eegprep and this page differ, this page decides; [eegprep at the reference commit](#eegprep-at-the-reference-commit) lists each difference.
 
 ## Input
@@ -308,7 +308,7 @@ The `boundary_ties` case holds the three ties: a sensor at radius exactly `plotr
 
 ## eegprep at the reference commit
 
-The reference is eegprep's `topoplot` and `griddata_v4` in `src/eegprep/functions/sigprocfunc/topoplot.py`, at `871bc7f8`.
+The reference is eegprep's `topoplot` and `griddata_v4` in `src/eegprep/functions/sigprocfunc/topoplot.py`, at `4df5bbe8`.
 It follows EEGLAB's `topoplot.m`, and it leaves these points implicit or differs from EEGLAB.
 Two divergences that eegprep had before [sccn/eegprep#672](https://github.com/sccn/eegprep/pull/672), an empty map for duplicate positions and shifted values, were reported upstream as [sccn/eegprep#670](https://github.com/sccn/eegprep/issues/670) and are fixed at the reference commit; this page never depended on them, because its own rules (the merge and the drop) decide both cases.
 
