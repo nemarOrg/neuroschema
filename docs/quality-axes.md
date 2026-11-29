@@ -190,6 +190,8 @@ each member optional so stored records stay valid
   per class, the components counted and the mean over recordings of the variance they account for.
 - `step` on each not-processed recording and the uncapped aggregate `not_processed_counts`,
   so a page can say how many recordings one step stopped (for example, the step that places electrode positions) even when the listing by path is capped.
+  A run with more than 64 distinct rows writes `not_processed_counts_omitted: true` instead,
+  so a page tells it from a summary written before 0.8.0.
 
 The summary checks (`nemar.summary-checks.v1`) hold these members to one another and to the run's counts.
 
