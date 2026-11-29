@@ -5,6 +5,10 @@ While the schema is pre-1.0, a MINOR bump marks a breaking change or a new exten
 
 ## [Unreleased]
 
+### Changed
+
+- The sensor-field and sensor-layout vectors are regenerated with eegprep at `4df5bbe8` (sccn/eegprep#832, which also carries the `topoplot` changes of sccn/eegprep#697), the eegprep commit nemar-process moves its images to (nemarOrg/nemar-process#123), in place of `871bc7f8`; the `vectors` dependency group pins it. Every number in both files is identical to the previous vectors: only the recorded reference commit changes. Released on the 0.6 line as 0.6.2. `docs/views/sensor-field.md` and `docs/views/sensor-layout.md` name the new commit.
+
 ## [0.7.0] - 2026-11-28
 
 Quality is reported on separate axes with one state vocabulary (nemarOrg/neuroschema#41, part of nemarOrg/nemar-cli#2524).
